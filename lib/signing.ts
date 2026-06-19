@@ -56,21 +56,25 @@ export type ParseResult =
 
 // ─── Configuration ────────────────────────────────────────────────────────────
 
-const SIGNING_SECRET =
-  process.env.QR_SIGNING_SECRET ??
-  process.env.QR_SECRET ??         // Rétrocompatibilité avec l'ancienne variable
-  'dev_signing_secret_CHANGE_IN_PRODUCTION'
-
 const HMAC_ALGORITHM = 'sha256'
 const CURRENT_VERSION = 1
 
-if (
-  process.env.NODE_ENV === 'production' &&
-  !process.env.QR_SIGNING_SECRET &&
-  !process.env.QR_SECRET
-) {
-  // Fail-fast en production si la clé est absente
-  throw new Error('[signing] QR_SIGNING_SECRET est obligatoire en production !')
+// Résolution lazy : la clé est lue à chaque appel pour éviter un throw
+// au moment de l'import (qui ferait échouer le build Vercel si la var n'est
+// pas encore configurée). L'erreur est levée à l'exécution, pas à l'import.
+function getSigningSecret(): string {
+  const secret =
+    process.env.QR_SIGNING_SECRET ??
+    process.env.QR_SECRET ??
+    'dev_signing_secret_CHANGE_IN_PRODUCTION'
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    secret === 'dev_signing_secret_CHANGE_IN_PRODUCTION'
+  ) {
+    throw new Error('[signing] QR_SIGNING_SECRET est obligatoire en production !')
+  }
+  return secret
 }
 
 // ─── Chaîne canonique ─────────────────────────────────────────────────────────
@@ -97,7 +101,7 @@ function canonicalize(payload: Pick<QRPayload, 'qr' | 'id' | 'ev'>): string {
  *   // → "a3f2...c8d1"  (64 chars hex)
  */
 export function signPayload(payload: Pick<QRPayload, 'qr' | 'id' | 'ev'>): string {
-  return createHmac(HMAC_ALGORITHM, SIGNING_SECRET)
+  return createHmac(HMAC_ALGORITHM, getSigningSecret())
     .update(canonicalize(payload))
     .digest('hex')
 }
