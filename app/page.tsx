@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { EventStatus } from '@prisma/client'
 
-// Revalidation toutes les 60s (ISR)
-export const revalidate = 60
+// Rendu dynamique à chaque requête (pas de pré-rendu au build)
+export const dynamic = 'force-dynamic'
 
 async function getUpcomingEvents() {
   return prisma.event.findMany({
