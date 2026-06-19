@@ -1,0 +1,193 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PRISMA SCHEMA – Plateforme de Billetterie Digitale (RCA)
+// PostgreSQL | Prisma 5
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // URL principale : connexion via pooler PgBouncer (Supabase port 6543)
+  // → utilisée par l'application Next.js en production (requêtes rapides)
+  url       = env("DATABASE_URL")
+  // URL directe : connexion sans pooler (Supabase port 5432)
+  // → utilisée UNIQUEMENT par `prisma migrate deploy` et `prisma studio`
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  ORGANIZER
+  CONTROLLER
+}
+
+enum TicketStatus {
+  PENDING_PAYMENT // Ticket réservé, paiement en attente
+  PAID            // Paiement confirmé, ticket valide
+  CANCELLED       // Annulé (paiement échoué ou remboursé)
+  USED            // Scanné et validé à l'entrée
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  ORANGE_MONEY
+  MOOV_MONEY
+  MTN_MONEY
+}
+
+enum EventStatus {
+  DRAFT      // En cours de configuration
+  PUBLISHED  // Visible publiquement
+  CANCELLED
+  COMPLETED  // Événement passé
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique               // Numéro de téléphone (identifiant principal)
+  email        String?  @unique
+  name         String
+  passwordHash String
+  role         UserRole @default(CLIENT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  eventsOrganized Event[]      @relation("OrganizerEvents")
+  tickets         Ticket[]     @relation("ClientTickets")
+  controllerFor   Controller[] @relation("ControllerUser")
+  orgControllers  Controller[] @relation("OrganizerControllers")
+  scannedTickets  Ticket[]     @relation("TicketScanner")
+
+  @@map("users")
+}
+
+// ─── Event ───────────────────────────────────────────────────────────────────
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  date        DateTime                        // Date/heure de début
+  endDate     DateTime?                       // Date/heure de fin (optionnel)
+  location    String
+  imageUrl    String?
+  status      EventStatus @default(DRAFT)
+  organizerId String
+
+  organizer   User             @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  categories  TicketCategory[]
+  tickets     Ticket[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([organizerId])
+  @@index([status, date])   // Recherche d'événements publiés à venir
+  @@map("events")
+}
+
+// ─── TicketCategory ──────────────────────────────────────────────────────────
+
+model TicketCategory {
+  id             String  @id @default(cuid())
+  eventId        String
+  name           String                        // Standard, VIP, VVIP…
+  description    String?
+  price          Int                           // Prix en Francs CFA (XAF), stocké en entier
+  totalSeats     Int
+  availableSeats Int
+  color          String? @default("#6366F1")   // Couleur d'affichage (hex)
+  sortOrder      Int     @default(0)           // Ordre d'affichage des catégories
+
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets        Ticket[]
+
+  @@index([eventId])
+  @@map("ticket_categories")
+}
+
+// ─── Ticket ──────────────────────────────────────────────────────────────────
+
+model Ticket {
+  id         String       @id @default(cuid())
+  clientId   String
+  eventId    String
+  categoryId String
+  qrCode     String       @unique              // UUID v4 unique, encodé dans le QR
+  signature  String                            // HMAC-SHA256(qrCode|ticketId|eventId) avec QR_SECRET
+  status     TicketStatus @default(PENDING_PAYMENT)
+  scannedAt  DateTime?                         // Date/heure du premier (et unique) scan
+  scannedBy  String?                           // userId du contrôleur
+
+  client     User           @relation("ClientTickets",   fields: [clientId],   references: [id])
+  event      Event          @relation(fields: [eventId], references: [id])
+  category   TicketCategory @relation(fields: [categoryId], references: [id])
+  scanner    User?          @relation("TicketScanner",   fields: [scannedBy],  references: [id])
+  payment    Payment?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Index critiques pour la performance
+  @@index([qrCode])      // Validation ultra-rapide au scan
+  @@index([eventId])     // Filtrage par événement
+  @@index([clientId])    // Tickets d'un client
+  @@index([status])
+  @@map("tickets")
+}
+
+// ─── Payment ─────────────────────────────────────────────────────────────────
+
+model Payment {
+  id            String        @id @default(cuid())
+  ticketId      String        @unique             // 1 ticket = 1 paiement
+  transactionId String        @unique             // ID retourné par l'opérateur (Orange/Moov)
+  amount        Int                               // Montant en XAF
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  operatorRef   String?                           // Référence complémentaire opérateur
+  webhookData   Json?                             // Payload brut du webhook (audit)
+
+  ticket        Ticket @relation(fields: [ticketId], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([transactionId])  // Rapprochement bancaire
+  @@index([status])
+  @@map("payments")
+}
+
+// ─── Controller ──────────────────────────────────────────────────────────────
+// Un contrôleur est un utilisateur (rôle CONTROLLER) désigné par un organisateur
+// pour scanner les tickets d'un ou plusieurs événements.
+
+model Controller {
+  id          String @id @default(cuid())
+  userId      String
+  organizerId String
+  phone       String                          // Redondant avec User.phone pour recherche rapide
+
+  user        User @relation("ControllerUser",       fields: [userId],      references: [id])
+  organizer   User @relation("OrganizerControllers", fields: [organizerId], references: [id])
+
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, organizerId])             // Un user ne peut être contrôleur 2x pour le même orga
+  @@index([organizerId])
+  @@index([phone])
+  @@map("controllers")
+}
