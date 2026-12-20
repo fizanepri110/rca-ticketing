@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import SiteNav from '@/components/SiteNav'
 import { prisma } from '@/lib/prisma'
 import { EventStatus } from '@prisma/client'
 
@@ -24,30 +25,7 @@ export default async function EventsPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--background)' }}>
       {/* ── Navigation ── */}
-      <nav style={{
-        borderBottom: '1px solid var(--border)',
-        padding: '1rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        maxWidth: 1280,
-        margin: '0 auto',
-      }}>
-        <Link href="/" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--primary)', textDecoration: 'none' }}>
-          🎟️ BilletRCA
-        </Link>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <Link href="/events" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Événements</Link>
-          <Link href="/auth/login" style={{
-            background: 'var(--primary)',
-            color: '#fff',
-            padding: '0.5rem 1rem',
-            borderRadius: 'var(--radius)',
-            textDecoration: 'none',
-            fontSize: '0.875rem',
-          }}>Connexion</Link>
-        </div>
-      </nav>
+      <SiteNav />
 
       <main style={{ maxWidth: 1280, margin: '0 auto', padding: '3rem 1rem' }}>
         <div style={{ marginBottom: '2rem' }}>

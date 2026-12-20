@@ -11,6 +11,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: '/dashboard/events', label: '🎭 Mes événements' },
     { href: '/dashboard/tickets', label: '🎟️ Billets' },
     { href: '/dashboard/stats', label: '📈 Statistiques' },
+    { href: '/dashboard/controllers', label: '🛂 Contrôleurs' },
+    { href: '/scanner', label: '📷 Scanner' },
   ]
 
   return (
@@ -37,9 +39,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <p style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)', marginBottom: '0.5rem' }}>Connecté en tant que</p>
           <p style={{ fontSize: '0.875rem', fontWeight: 500 }}>{session.name}</p>
           <p style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{session.phone}</p>
-          <Link href="/api/auth/logout" style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.75rem', color: '#ef4444', textDecoration: 'none' }}>
+          <a href="/api/auth/logout" style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.75rem', color: '#ef4444', textDecoration: 'none' }}>
             → Déconnexion
-          </Link>
+          </a>
         </div>
       </aside>
 
