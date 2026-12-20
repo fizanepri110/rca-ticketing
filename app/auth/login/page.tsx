@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeNext } from '@/lib/safe-next'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -10,6 +11,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  useEffect(() => setSearch(window.location.search), [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -24,10 +27,13 @@ export default function LoginPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Identifiants incorrects')
 
-      // Redirection selon le rôle
-      if (data.user.role === 'ORGANIZER') router.push('/dashboard')
+      // Retour à la page demandée (?next=), sinon redirection selon le rôle
+      const next = safeNext(window.location.search)
+      if (next) router.push(next)
+      else if (data.user.role === 'ORGANIZER') router.push('/dashboard')
       else if (data.user.role === 'CONTROLLER') router.push('/scanner')
-      else router.push('/')
+      else router.push('/tickets')
+      router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur de connexion')
     } finally {
@@ -79,7 +85,7 @@ export default function LoginPage() {
         </form>
         <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
           Pas encore de compte ?{' '}
-          <Link href="/auth/register" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Créer un compte</Link>
+          <Link href={`/auth/register${search}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Créer un compte</Link>
         </p>
       </div>
     </div>

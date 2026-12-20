@@ -191,3 +191,15 @@ model Controller {
   @@index([phone])
   @@map("controllers")
 }
+
+// ─── Tentatives de connexion (anti force brute) ──────────────────────────────
+// Une ligne par tentative échouée ; au-delà de 5 échecs en 15 minutes pour un
+// même numéro, la connexion est bloquée temporairement.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  phone     String
+  createdAt DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@map("login_attempts")
+}

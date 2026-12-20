@@ -1,10 +1,8 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import { type JWTPayload, type UserRole } from '@/types'
+import { getJwtSecret } from '@/lib/secrets'
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET ?? 'dev_secret_change_in_production'
-)
 const COOKIE_NAME = 'rca_token'
 const EXPIRES_IN = '7d'
 
@@ -15,14 +13,14 @@ export async function signToken(payload: Omit<JWTPayload, 'iat' | 'exp'>): Promi
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(EXPIRES_IN)
-    .sign(SECRET)
+    .sign(getJwtSecret())
 }
 
 // ── Vérification ──────────────────────────────────────────────────────────
 
 export async function verifyToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET)
+    const { payload } = await jwtVerify(token, getJwtSecret())
     return payload as unknown as JWTPayload
   } catch {
     return null

@@ -8,7 +8,7 @@
  * │  QR Code = JSON encodé dans l'image                        │
  * │  { qr: <UUID v4>, id: <ticketId>, ev: <eventId> }          │
  * │                                                            │
- * │  Signature = HMAC-SHA256( qr|id|ev , QR_SECRET )           │
+ * │  Signature = HMAC-SHA256( qr|id|ev , secret )              │
  * │  stockée côté serveur dans ticket.signature                 │
  * │                                                            │
  * │  Au scan → le client envoie { qr, id, ev }                 │
@@ -18,14 +18,12 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { createHmac, timingSafeEqual } from 'crypto'
+import { signPayload, verifySignature } from '@/lib/signing'
 import { v4 as uuidv4 } from 'uuid'
 import QRCode from 'qrcode'
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 
-const QR_SECRET = process.env.QR_SECRET ?? 'dev_qr_secret_change_in_production'
-const ALGORITHM  = 'sha256'
 
 /** Payload encodé dans chaque QR code (contenu de l'image) */
 export interface QRPayload {
@@ -69,9 +67,8 @@ export function computeSignature(
   ticketId: string,
   eventId: string
 ): string {
-  return createHmac(ALGORITHM, QR_SECRET)
-    .update(`${qrCode}|${ticketId}|${eventId}`)
-    .digest('hex')
+  // Délègue à lib/signing.ts : une seule source de vérité pour la signature
+  return signPayload({ qr: qrCode, id: ticketId, ev: eventId })
 }
 
 // ── Vérification ──────────────────────────────────────────────────────────────
@@ -88,17 +85,7 @@ export function verifyQRSignature(
   eventId: string,
   signatureToCheck: string
 ): boolean {
-  const expected = computeSignature(qrCode, ticketId, eventId)
-  try {
-    const bufExpected = Buffer.from(expected,       'hex')
-    const bufReceived = Buffer.from(signatureToCheck, 'hex')
-    // Les deux buffers doivent avoir la même longueur pour timingSafeEqual
-    if (bufExpected.length !== bufReceived.length) return false
-    return timingSafeEqual(bufExpected, bufReceived)
-  } catch {
-    // Buffer.from peut lever une erreur si la signature n'est pas un hex valide
-    return false
-  }
+  return verifySignature({ qr: qrCode, id: ticketId, ev: eventId }, signatureToCheck)
 }
 
 /**

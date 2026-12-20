@@ -34,6 +34,7 @@
  */
 
 import { createHmac, timingSafeEqual } from 'crypto'
+import { getQrSigningSecret } from '@/lib/secrets'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,18 +64,7 @@ const CURRENT_VERSION = 1
 // au moment de l'import (qui ferait échouer le build Vercel si la var n'est
 // pas encore configurée). L'erreur est levée à l'exécution, pas à l'import.
 function getSigningSecret(): string {
-  const secret =
-    process.env.QR_SIGNING_SECRET ??
-    process.env.QR_SECRET ??
-    'dev_signing_secret_CHANGE_IN_PRODUCTION'
-
-  if (
-    process.env.NODE_ENV === 'production' &&
-    secret === 'dev_signing_secret_CHANGE_IN_PRODUCTION'
-  ) {
-    throw new Error('[signing] QR_SIGNING_SECRET est obligatoire en production !')
-  }
-  return secret
+  return getQrSigningSecret()
 }
 
 // ─── Chaîne canonique ─────────────────────────────────────────────────────────
