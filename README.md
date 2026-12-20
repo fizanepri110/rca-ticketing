@@ -209,7 +209,8 @@ Dans Vercel → **Settings → Environment Variables**, ajouter :
 |----------|--------|
 | `DATABASE_URL` | Votre URL PostgreSQL |
 | `JWT_SECRET` | Chaîne aléatoire longue (≥ 64 chars) |
-| `QR_SECRET` | Chaîne aléatoire (≥ 32 chars) |
+| `QR_SIGNING_SECRET` | Chaîne aléatoire (≥ 32 chars) |
+| `WEBHOOK_API_KEY` | Chaîne aléatoire (≥ 32 chars) |
 | `NEXT_PUBLIC_APP_URL` | `https://votre-projet.vercel.app` |
 | `ORANGE_MONEY_MERCHANT_KEY` | Votre clé Orange Money |
 | `MOOV_MONEY_MERCHANT_ID` | Votre ID Moov Money |
@@ -247,7 +248,9 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 |----------|-------------|-------------|
 | `DATABASE_URL` | ✅ | URL de connexion PostgreSQL |
 | `JWT_SECRET` | ✅ | Clé secrète pour signer les tokens JWT |
-| `QR_SECRET` | ✅ | Clé HMAC pour signer les QR codes |
+| `QR_SIGNING_SECRET` | ✅ | Clé HMAC pour signer les QR codes (ancien nom accepté : `QR_SECRET`) |
+| `WEBHOOK_API_KEY` | ✅ | Jeton secret de l'URL de rappel des opérateurs |
+| `PAYMENT_SIMULATOR` | ❌ | `on` pour activer le simulateur de paiement en production (phase de test uniquement) |
 | `NEXT_PUBLIC_APP_URL` | ✅ | URL publique de l'application |
 | `ORANGE_MONEY_API_URL` | ⚠️ | URL API Orange Money RCA |
 | `ORANGE_MONEY_MERCHANT_KEY` | ⚠️ | Clé marchande Orange Money |
@@ -280,14 +283,33 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 ### Paiements & Billets
 | Méthode | Route | Accès | Description |
 |---------|-------|-------|-------------|
-| `POST` | `/api/payments` | Public | Initier un paiement |
+| `POST` | `/api/payments` | Connecté | Réserver une place et initier un paiement |
 | `POST` | `/api/payments/webhook` | Opérateur | Webhook confirmation paiement |
 | `GET` | `/api/tickets` | Client/Organizer | Liste des billets |
 
 ### Validation
 | Méthode | Route | Accès | Description |
 |---------|-------|-------|-------------|
-| `POST` | `/api/scan` | Controller/Organizer | Valider un QR code |
+| `POST` | `/api/tickets/verify` | Controller/Organizer | Valider un QR code |
+
+---
+
+## 👤 Comptes et rôles
+
+- **Client** : créé par l'inscription publique (`/auth/register`). Aucun autre rôle ne peut être choisi à l'inscription.
+- **Organisateur** : créé par l'administrateur avec
+  `npm run organizer:create -- "+23672000001" "Nom" "motdepasse"`
+  (avec `DATABASE_URL` pointant vers la base voulue).
+- **Contrôleur** : créé par un organisateur depuis `/dashboard/controllers`. Il ne peut scanner que les billets de cet organisateur ; le retirer coupe l'accès immédiatement.
+
+## 💳 Parcours d'achat
+
+1. Le client connecté choisit une catégorie → `POST /api/payments` réserve une place pendant **15 minutes**.
+2. Il paie chez l'opérateur (ou sur `/dev/payment-simulator` en mode test).
+3. L'opérateur appelle `/api/payments/webhook?method=…&token=WEBHOOK_API_KEY`. Le site **revérifie le statut auprès de l'opérateur** avant de valider le billet.
+4. Le billet et son QR code apparaissent sur `/tickets/confirmation` et `/tickets`.
+
+Les réservations non payées sont libérées automatiquement au bout de 15 minutes.
 
 ---
 
