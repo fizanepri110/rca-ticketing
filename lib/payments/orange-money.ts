@@ -1,21 +1,15 @@
 /**
- * Intégration Orange Money RCA
- * Documentation officielle : https://developer.orange.com/apis/orange-money-webpay-rca
- *
- * En production, remplacer les stubs par les vrais appels API.
+ * Intégration Orange Money RCA (Web Payment)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * ⚠️ Les noms de champs et d'URL suivent l'API « Orange Money Web Payment »
+ * publique. Ils DOIVENT être vérifiés avec la documentation fournie par Orange
+ * RCA lors de l'ouverture du compte marchand, puis testés avec les clés de test.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 
-export interface OrangeMoneyInitPayload {
-  merchantKey: string
-  currency: 'XAF'
-  orderId: string
-  amount: number
-  returnUrl: string
-  cancelUrl: string
-  notifUrl: string
-  lang: 'fr'
-  reference: string
-}
+import {
+  appUrl, isOrangeConfigured, isSimulatorEnabled, webhookUrl, PaymentUnavailableError,
+} from './config'
 
 export interface OrangeMoneyInitResponse {
   status: 'SUCCESS' | 'FAILED'
@@ -25,23 +19,16 @@ export interface OrangeMoneyInitResponse {
   notifToken: string
 }
 
-export interface OrangeMoneyWebhookPayload {
-  status: 'SUCCESS' | 'FAILED' | 'CANCELLED'
-  txnid: string
-  txnmode: string
-  inittxnmessage: string
-  inittxnstatus: string
-  confirmtxnstatus: string
-  confirmtxnmessage: string
-  amount: number
-  currency: string
-  paytoken: string
-  orderId: string
+export type OperatorStatus = 'SUCCESS' | 'FAILED' | 'PENDING'
+
+export interface OperatorCheck {
+  status: OperatorStatus
+  transactionId?: string
+  amount?: number
 }
 
-const BASE_URL = process.env.ORANGE_MONEY_API_URL ?? ''
-const MERCHANT_KEY = process.env.ORANGE_MONEY_MERCHANT_KEY ?? ''
-const RETURN_URL = process.env.ORANGE_MONEY_RETURN_URL ?? ''
+function baseUrl() { return process.env.ORANGE_MONEY_API_URL ?? '' }
+function merchantKey() { return process.env.ORANGE_MONEY_MERCHANT_KEY ?? '' }
 
 /**
  * Initialise un paiement Orange Money et retourne l'URL de paiement.
@@ -52,51 +39,67 @@ export async function initOrangeMoneyPayment(params: {
   customerPhone: string
   reference: string
 }): Promise<OrangeMoneyInitResponse> {
-  const payload: OrangeMoneyInitPayload = {
-    merchantKey: MERCHANT_KEY,
-    currency: 'XAF',
-    orderId: params.orderId,
-    amount: params.amount,
-    returnUrl: `${RETURN_URL}?method=orange&orderId=${params.orderId}`,
-    cancelUrl: `${process.env.NEXT_PUBLIC_APP_URL}/checkout/cancel`,
-    notifUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/payments/webhook`,
-    lang: 'fr',
-    reference: params.reference,
-  }
-
-  // ── Production ─────────────────────────────────────────────────────────
-  if (process.env.NODE_ENV === 'production' && BASE_URL) {
-    const res = await fetch(`${BASE_URL}/webpayment`, {
+  if (isOrangeConfigured()) {
+    const res = await fetch(`${baseUrl()}/webpayment`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${MERCHANT_KEY}` },
-      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${merchantKey()}` },
+      body: JSON.stringify({
+        merchant_key: merchantKey(),
+        currency: 'XAF',
+        order_id: params.orderId,
+        amount: params.amount,
+        return_url: `${appUrl()}/tickets/confirmation?ticketId=${params.orderId}`,
+        cancel_url: `${appUrl()}/checkout/cancel?ticketId=${params.orderId}`,
+        notif_url: webhookUrl('orange'),
+        lang: 'fr',
+        reference: params.reference,
+      }),
     })
     if (!res.ok) throw new Error(`Orange Money API error: ${res.status}`)
-    return res.json() as Promise<OrangeMoneyInitResponse>
+    const data = await res.json()
+    return {
+      status: 'SUCCESS',
+      message: data.message ?? '',
+      payToken: data.pay_token ?? data.payToken,
+      payUrl: data.payment_url ?? data.payUrl,
+      notifToken: data.notif_token ?? data.notifToken,
+    }
   }
 
-  // ── Développement (stub) ───────────────────────────────────────────────
-  console.log('[Orange Money STUB] initPayment :', payload)
+  if (!isSimulatorEnabled()) throw new PaymentUnavailableError('Orange Money')
+
+  // ── Simulateur (tests) ────────────────────────────────────────────────
   return {
     status: 'SUCCESS',
-    message: 'Paiement initialisé (mode dev)',
-    payToken: `OM_TOKEN_${params.orderId}`,
-    payUrl: `${process.env.NEXT_PUBLIC_APP_URL}/dev/payment-simulator?method=orange&orderId=${params.orderId}`,
-    notifToken: `NOTIF_${params.orderId}`,
+    message: 'Paiement simulé',
+    payToken: `SIM_OM_${params.orderId}`,
+    payUrl: `${appUrl()}/dev/payment-simulator?method=orange&ticketId=${params.orderId}`,
+    notifToken: `SIM_NOTIF_${params.orderId}`,
   }
 }
 
 /**
- * Vérifie le statut d'un paiement Orange Money via son payToken.
+ * Demande à Orange le statut réel d'un paiement.
+ * Le webhook n'est JAMAIS cru sur parole : on revérifie toujours ici.
  */
-export async function checkOrangeMoneyStatus(payToken: string): Promise<{ status: string; txnid?: string }> {
-  if (process.env.NODE_ENV === 'production' && BASE_URL) {
-    const res = await fetch(`${BASE_URL}/paymentstatus`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${MERCHANT_KEY}` },
-      body: JSON.stringify({ payToken }),
-    })
-    return res.json()
+export async function checkOrangeMoneyStatus(params: {
+  payToken: string
+  orderId: string
+  amount: number
+}): Promise<OperatorCheck> {
+  if (!isOrangeConfigured()) throw new PaymentUnavailableError('Orange Money')
+
+  const res = await fetch(`${baseUrl()}/transactionstatus`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${merchantKey()}` },
+    body: JSON.stringify({ order_id: params.orderId, amount: params.amount, pay_token: params.payToken }),
+  })
+  if (!res.ok) throw new Error(`Orange Money status error: ${res.status}`)
+  const data = await res.json()
+  const raw = String(data.status ?? '').toUpperCase()
+  return {
+    status: raw === 'SUCCESS' ? 'SUCCESS' : raw === 'FAILED' || raw === 'EXPIRED' ? 'FAILED' : 'PENDING',
+    transactionId: data.txnid,
+    amount: typeof data.amount === 'number' ? data.amount : undefined,
   }
-  return { status: 'SUCCESS', txnid: `TXN_${Date.now()}` }
 }

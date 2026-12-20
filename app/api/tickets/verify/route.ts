@@ -41,6 +41,7 @@ import { NextRequest, NextResponse }         from 'next/server'
 import { prisma }                            from '@/lib/prisma'
 import { verifySignature, parseQRPayload }   from '@/lib/signing'
 import { validateApiKeyOrSession }           from '@/lib/api-key'
+import { canScanEvent }                      from '@/lib/scan-access'
 import { TicketStatus }                      from '@prisma/client'
 import { z }                                 from 'zod'
 
@@ -129,7 +130,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const ticket = await prisma.ticket.findUnique({
     where:   { id: ticketId },
     include: {
-      event:    { select: { id: true, title: true, date: true, location: true } },
+      event:    { select: { id: true, title: true, date: true, location: true, organizerId: true } },
       category: { select: { name: true, color: true } },
       client:   { select: { name: true, phone: true } },
       payment:  { select: { amount: true, method: true, status: true } },
@@ -141,6 +142,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { error: 'Ticket introuvable', code: 'TICKET_NOT_FOUND' },
       { status: 404 }
     )
+  }
+
+  if (auth.session && !(await canScanEvent(auth.session, ticket.event.organizerId))) {
+    return NextResponse.json({ error: 'Billet introuvable', code: 'TICKET_NOT_FOUND' }, { status: 404 })
   }
 
   return NextResponse.json({
@@ -200,7 +205,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
   const ticket = await prisma.ticket.findUnique({
     where:   { id: ticketId, qrCode },
     include: {
-      event:    { select: { id: true, title: true, date: true, location: true } },
+      event:    { select: { id: true, title: true, date: true, location: true, organizerId: true } },
       category: { select: { name: true, color: true } },
       client:   { select: { name: true, phone: true } },
     },
@@ -209,6 +214,15 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
   if (!ticket) {
     return respond('INVALID', 'TICKET_NOT_FOUND',
       'Ticket introuvable — le QR code ne correspond à aucun billet valide.'
+    )
+  }
+
+  // Un contrôleur ne peut scanner que les billets des événements de SON
+  // organisateur ; un organisateur, que ceux de ses propres événements.
+  // (Les clés API internes ne sont pas limitées.)
+  if (auth.session && !(await canScanEvent(auth.session, ticket.event.organizerId))) {
+    return respond('INVALID', 'EVENT_MISMATCH',
+      'Ce billet concerne un événement que vous n\'êtes pas autorisé à contrôler.'
     )
   }
 
@@ -294,7 +308,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
 
       await tx.ticket.update({
         where: { id: ticketId },
-        data:  { status: TicketStatus.USED, scannedAt },
+        data:  { status: TicketStatus.USED, scannedAt, scannedBy: auth.session?.sub ?? null },
       })
     })
   } catch (err) {

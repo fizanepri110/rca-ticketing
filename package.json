@@ -16,7 +16,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:prod": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts"
+    "prisma:seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
+    "organizer:create": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/create-organizer.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
