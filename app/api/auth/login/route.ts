@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Données invalides', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Données invalides', details: error.issues }, { status: 400 })
     }
     console.error('[LOGIN]', error)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })

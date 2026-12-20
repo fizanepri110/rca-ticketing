@@ -106,7 +106,7 @@ const VerifySchema = z.union(
       eventId:  z.string().cuid().optional(),
     }),
   ],
-  { errorMap: () => ({ message: 'Fournir soit qrPayload, soit { qrCode, ticketId }' }) }
+  { error: 'Fournir soit qrPayload, soit { qrCode, ticketId }' }
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
     }
   } catch (err) {
     if (err instanceof z.ZodError) {
-      return respond('INVALID', 'VALIDATION_ERROR', err.errors[0]?.message ?? 'Données invalides')
+      return respond('INVALID', 'VALIDATION_ERROR', err.issues[0]?.message ?? 'Données invalides')
     }
     return respond('INVALID', 'VALIDATION_ERROR', 'Corps de requête JSON invalide')
   }
