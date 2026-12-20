@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import type { UserRole } from '@/types'
+import { safeNext } from '@/lib/safe-next'
 
 export default function RegisterPage() {
   const router = useRouter()
-  const [form, setForm] = useState({ phone: '', name: '', email: '', password: '', role: 'CLIENT' as UserRole })
+  const [form, setForm] = useState({ phone: '', name: '', email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,8 +23,8 @@ export default function RegisterPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erreur lors de l\'inscription')
-      if (data.user.role === 'ORGANIZER') router.push('/dashboard')
-      else router.push('/')
+      router.push(safeNext(window.location.search) ?? '/')
+      router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inattendue')
     } finally {
@@ -67,14 +67,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Mot de passe *</label>
-            <input style={inputStyle} type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Je suis</label>
-            <select style={inputStyle} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}>
-              <option value="CLIENT">Un client (acheteur de billets)</option>
-              <option value="ORGANIZER">Un organisateur d&apos;événements</option>
-            </select>
+            <input style={inputStyle} type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
           </div>
           <button type="submit" disabled={loading} style={{ padding: '0.875rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius)', fontSize: '1rem', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1, marginTop: '0.5rem' }}>
             {loading ? '⏳ Création du compte…' : 'Créer mon compte'}

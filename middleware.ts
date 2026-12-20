@@ -1,22 +1,20 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
+import { getJwtSecret } from '@/lib/secrets'
 
 // Routes protégées et les rôles autorisés
 const PROTECTED_ROUTES: Record<string, string[]> = {
   '/dashboard': ['ORGANIZER'],
   '/scanner': ['CONTROLLER', 'ORGANIZER'],
   '/api/events': ['ORGANIZER'],
-  '/api/scan': ['CONTROLLER', 'ORGANIZER'],
+  '/api/controllers': ['ORGANIZER'],
 }
 
 // Vérification JWT inline — compatible Edge Runtime (pas d'import next/headers)
 async function verifyJWT(token: string) {
   try {
-    const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET ?? 'dev_secret_change_in_production'
-    )
-    const { payload } = await jwtVerify(token, secret)
+    const { payload } = await jwtVerify(token, getJwtSecret())
     return payload as { sub: string; role: string; name: string }
   } catch {
     return null
@@ -43,7 +41,9 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
     }
-    return NextResponse.redirect(new URL('/auth/login', request.url))
+    const loginUrl = new URL('/auth/login', request.url)
+    loginUrl.searchParams.set('next', pathname)
+    return NextResponse.redirect(loginUrl)
   }
 
   const payload = await verifyJWT(token)
@@ -73,5 +73,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/scanner/:path*', '/api/events/:path*', '/api/scan/:path*'],
+  matcher: ['/dashboard/:path*', '/scanner/:path*', '/api/events/:path*', '/api/controllers/:path*'],
 }

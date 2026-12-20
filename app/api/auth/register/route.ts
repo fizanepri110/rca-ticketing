@@ -8,9 +8,11 @@ import { UserRole } from '@prisma/client'
 const RegisterSchema = z.object({
   phone: z.string().min(8),
   name: z.string().min(2),
-  email: z.string().email().optional(),
-  password: z.string().min(6),
-  role: z.nativeEnum(UserRole).default(UserRole.CLIENT),
+  email: z.string().email().optional().or(z.literal('')),
+  // Le rôle n'est jamais choisi par l'utilisateur : toute inscription publique
+  // crée un compte CLIENT. Les organisateurs sont créés par l'administrateur
+  // (npm run organizer:create) et les contrôleurs par leur organisateur.
+  password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
 })
 
 export async function POST(request: NextRequest) {
@@ -25,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     const passwordHash = await bcrypt.hash(data.password, 10)
     const user = await prisma.user.create({
-      data: { phone: data.phone, name: data.name, email: data.email, passwordHash, role: data.role },
+      data: { phone: data.phone, name: data.name, email: data.email || undefined, passwordHash, role: UserRole.CLIENT },
     })
 
     const token = await signToken({ sub: user.id, role: user.role, phone: user.phone, name: user.name })
@@ -46,7 +48,7 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Données invalides', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Données invalides', details: error.issues }, { status: 400 })
     }
     console.error('[REGISTER]', error)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })

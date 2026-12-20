@@ -28,9 +28,19 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   const [category, setCategory] = useState<Category | null>(null)
   const [method, setMethod] = useState<PaymentMethod>('ORANGE_MONEY')
   const [phone, setPhone] = useState('')
-  const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // L'achat nécessite un compte : sinon, connexion puis retour ici
+  const goToLogin = () => {
+    const next = window.location.pathname + window.location.search
+    router.push(`/auth/login?next=${encodeURIComponent(next)}`)
+  }
+
+  useEffect(() => {
+    fetch('/api/auth/me').then((r) => { if (r.status === 401) goToLogin() })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     params.then(({ id }) => {
@@ -53,13 +63,14 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
       const res = await fetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticketCategoryId: categoryId, eventId, method, customerPhone: phone, customerName: name }),
+        body: JSON.stringify({ ticketCategoryId: categoryId, eventId, method, customerPhone: phone }),
       })
+      if (res.status === 401) { goToLogin(); return }
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erreur lors de l\'initiation du paiement')
       // Redirection vers la page de paiement de l'opérateur
-      if (data.payUrl || data.redirectUrl) {
-        window.location.href = data.payUrl ?? data.redirectUrl
+      if (data.payUrl) {
+        window.location.href = data.payUrl
       } else {
         router.push(`/tickets/confirmation?ticketId=${data.ticketId}`)
       }
@@ -111,18 +122,8 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Infos personnelles */}
             <div>
-              <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Votre nom complet *</label>
-              <input
-                type="text" value={name} onChange={(e) => setName(e.target.value)} required
-                placeholder="Ex: Marie Ndoumba"
-                style={{ width: '100%', padding: '0.625rem 0.875rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: '1rem', background: 'var(--background)', color: 'var(--foreground)' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Numéro de téléphone *</label>
+              <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Numéro Mobile Money qui paiera *</label>
               <input
                 type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required
                 placeholder="+236 75 00 00 00"
@@ -162,7 +163,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
             </button>
 
             <p style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-              🔒 Paiement sécurisé. Votre QR code vous sera envoyé par SMS dès confirmation.
+              🔒 Votre place est réservée 15 minutes. Dès le paiement confirmé, votre billet et son QR code apparaissent dans « Mes billets ».
             </p>
           </form>
         </div>

@@ -4,6 +4,9 @@ import { signToken, COOKIE_NAME } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 
+const MAX_FAILURES = 5
+const LOCK_WINDOW_MS = 15 * 60 * 1000
+
 const LoginSchema = z.object({
   phone: z.string().min(8),
   password: z.string().min(6),
@@ -14,15 +17,29 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { phone, password } = LoginSchema.parse(body)
 
+    // Anti force brute : au-delà de MAX_FAILURES échecs récents, on bloque
+    const since = new Date(Date.now() - LOCK_WINDOW_MS)
+    const recentFailures = await prisma.loginAttempt.count({
+      where: { phone, createdAt: { gte: since } },
+    })
+    if (recentFailures >= MAX_FAILURES) {
+      return NextResponse.json(
+        { error: 'Trop de tentatives. Réessayez dans 15 minutes.' },
+        { status: 429 }
+      )
+    }
+
     const user = await prisma.user.findUnique({ where: { phone } })
-    if (!user) {
+    const valid = user ? await bcrypt.compare(password, user.passwordHash) : false
+    if (!user || !valid) {
+      await prisma.loginAttempt.create({ data: { phone } })
       return NextResponse.json({ error: 'Identifiants incorrects' }, { status: 401 })
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash)
-    if (!valid) {
-      return NextResponse.json({ error: 'Identifiants incorrects' }, { status: 401 })
-    }
+    // Connexion réussie : on efface le compteur et les vieilles lignes
+    await prisma.loginAttempt.deleteMany({
+      where: { OR: [{ phone }, { createdAt: { lt: since } }] },
+    })
 
     const token = await signToken({ sub: user.id, role: user.role, phone: user.phone, name: user.name })
 
@@ -42,7 +59,7 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Données invalides', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Données invalides', details: error.issues }, { status: 400 })
     }
     console.error('[LOGIN]', error)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })

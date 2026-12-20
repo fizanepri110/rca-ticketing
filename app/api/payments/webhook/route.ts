@@ -1,88 +1,97 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { timingSafeEqual } from 'crypto'
 import { prisma } from '@/lib/prisma'
-import { TicketStatus, PaymentStatus } from '@prisma/client'
+import { PaymentMethod, Prisma } from '@prisma/client'
+import { getWebhookToken, PaymentUnavailableError } from '@/lib/payments/config'
+import { checkOrangeMoneyStatus, type OperatorCheck } from '@/lib/payments/orange-money'
+import { checkMoovMoneyStatus } from '@/lib/payments/moov-money'
+import { applyPaymentResult } from '@/lib/payments/confirm'
+
+function sameToken(a: string, b: string): boolean {
+  const ba = Buffer.from(a)
+  const bb = Buffer.from(b)
+  return ba.length === bb.length && timingSafeEqual(ba, bb)
+}
 
 /**
- * POST /api/payments/webhook
- * Reçoit les notifications de paiement d'Orange Money et Moov Money.
- * Ce endpoint doit être enregistré auprès des opérateurs comme "callback URL".
+ * POST /api/payments/webhook?method=orange|moov&token=…
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Reçoit les notifications de paiement des opérateurs.
+ *
+ * Sécurité, en deux temps :
+ *  1. Le jeton secret (WEBHOOK_API_KEY) doit être présent dans l'URL : il n'est
+ *     connu que de nous et de l'opérateur.
+ *  2. Le contenu de la notification n'est JAMAIS cru sur parole : on redemande
+ *     le statut réel du paiement à l'opérateur avant de valider le billet.
+ * ─────────────────────────────────────────────────────────────────────────────
  */
 export async function POST(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get('token') ?? ''
+  if (!sameToken(token, getWebhookToken())) {
+    console.warn(`[WEBHOOK] Jeton invalide – IP: ${request.headers.get('x-forwarded-for') ?? '?'}`)
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  }
+
+  let payload: Record<string, unknown>
   try {
-    const rawBody = await request.text()
-    const payload = JSON.parse(rawBody)
+    payload = JSON.parse(await request.text())
+  } catch {
+    return NextResponse.json({ error: 'JSON invalide' }, { status: 400 })
+  }
 
-    const method = request.nextUrl.searchParams.get('method') ?? 'orange'
-    let orderId: string
-    let operatorStatus: string
-    let transactionId: string
+  const orderId = String(payload.orderId ?? payload.order_id ?? '')
+  if (!orderId) return NextResponse.json({ error: 'orderId manquant' }, { status: 400 })
 
-    if (method === 'orange') {
-      // Orange Money webhook format
-      orderId = payload.orderId
-      operatorStatus = payload.status // SUCCESS | FAILED | CANCELLED
-      transactionId = payload.txnid
-    } else {
-      // Moov Money webhook format
-      orderId = payload.orderId ?? payload.order_id
-      operatorStatus = payload.status ?? payload.transaction_status
-      transactionId = payload.transactionId ?? payload.transaction_id
-    }
+  const ticket = await prisma.ticket.findUnique({
+    where: { id: orderId },
+    include: { payment: true },
+  })
+  if (!ticket?.payment) {
+    console.error(`[WEBHOOK] Billet introuvable pour orderId: ${orderId}`)
+    return NextResponse.json({ error: 'Billet introuvable' }, { status: 404 })
+  }
+  const payment = ticket.payment
 
-    if (!orderId) {
-      return NextResponse.json({ error: 'orderId manquant' }, { status: 400 })
-    }
-
-    // Récupérer le ticket (l'orderId est l'ID du ticket)
-    const ticket = await prisma.ticket.findUnique({
-      where: { id: orderId },
-      include: { payment: true },
-    })
-
-    if (!ticket) {
-      console.error(`[WEBHOOK] Ticket introuvable pour orderId: ${orderId}`)
-      return NextResponse.json({ error: 'Ticket introuvable' }, { status: 404 })
-    }
-
-    const paymentSuccess = operatorStatus === 'SUCCESS'
-    const newTicketStatus = paymentSuccess ? TicketStatus.PAID : TicketStatus.CANCELLED
-    const newPaymentStatus = paymentSuccess ? PaymentStatus.SUCCESS : PaymentStatus.FAILED
-
-    // Mise à jour atomique : ticket + paiement + places
-    await prisma.$transaction(async (tx) => {
-      // Mettre à jour le ticket
-      await tx.ticket.update({
-        where: { id: orderId },
-        data: { status: newTicketStatus },
+  try {
+    // Revérification auprès de l'opérateur
+    let check: OperatorCheck
+    if (payment.method === PaymentMethod.ORANGE_MONEY) {
+      check = await checkOrangeMoneyStatus({
+        payToken: payment.operatorRef ?? '',
+        orderId,
+        amount: payment.amount,
       })
+    } else if (payment.method === PaymentMethod.MOOV_MONEY) {
+      check = await checkMoovMoneyStatus({ transactionId: payment.operatorRef ?? '', orderId })
+    } else {
+      return NextResponse.json({ error: 'Moyen de paiement non géré' }, { status: 400 })
+    }
 
-      // Mettre à jour le paiement
-      if (ticket.payment) {
-        await tx.payment.update({
-          where: { id: ticket.payment.id },
-          data: {
-            status: newPaymentStatus,
-            transactionId: transactionId ?? ticket.payment.transactionId,
-            webhookData: payload,
-          },
-        })
-      }
+    if (check.status === 'PENDING') {
+      return NextResponse.json({ received: true, status: 'PENDING' })
+    }
 
-      // Si paiement échoué : remettre la place disponible
-      if (!paymentSuccess && ticket.status === TicketStatus.PENDING_PAYMENT) {
-        await tx.ticketCategory.update({
-          where: { id: ticket.categoryId },
-          data: { availableSeats: { increment: 1 } },
-        })
-      }
+    // Le montant payé doit correspondre au prix du billet
+    if (check.status === 'SUCCESS' && check.amount !== undefined && check.amount !== payment.amount) {
+      console.error(`[WEBHOOK] Montant incohérent pour ${orderId} : ${check.amount} ≠ ${payment.amount}`)
+      return NextResponse.json({ error: 'Montant incohérent' }, { status: 400 })
+    }
+
+    const outcome = await applyPaymentResult({
+      ticketId: orderId,
+      success: check.status === 'SUCCESS',
+      transactionId: check.transactionId,
+      webhookData: payload as Prisma.InputJsonValue,
     })
-
-    console.log(`[WEBHOOK] Ticket ${orderId} → ${newTicketStatus}`)
-    return NextResponse.json({ received: true })
+    console.log(`[WEBHOOK] Billet ${orderId} → ${outcome}`)
+    return NextResponse.json({ received: true, outcome })
   } catch (error) {
+    if (error instanceof PaymentUnavailableError) {
+      return NextResponse.json({ error: error.message }, { status: 503 })
+    }
     console.error('[WEBHOOK ERROR]', error)
-    // Retourner 200 pour éviter les re-envois répétés de l'opérateur
-    return NextResponse.json({ received: true, warning: 'Erreur interne' }, { status: 200 })
+    // Code 500 : l'opérateur renverra la notification plus tard
+    return NextResponse.json({ error: 'Erreur interne' }, { status: 500 })
   }
 }
 

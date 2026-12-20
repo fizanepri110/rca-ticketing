@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Données invalides', code: 'VALIDATION_ERROR', details: error.errors },
+        { error: 'Données invalides', code: 'VALIDATION_ERROR', details: error.issues },
         { status: 400 }
       )
     }
@@ -174,18 +174,15 @@ export async function POST(request: NextRequest) {
     // ── 6. Transaction atomique ──────────────────────────────────────────
     const result = await prisma.$transaction(async (tx) => {
       // a. Re-vérifier et décrémenter les places (évite l'overselling en concurrence)
-      const cat = await tx.ticketCategory.findUnique({
-        where: { id: ticketCategoryId },
-        select: { availableSeats: true, price: true },
-      })
-      if (!cat || cat.availableSeats <= 0) {
-        throw new Error('SEATS_GONE') // Capturé en dehors de la transaction
-      }
-
-      await tx.ticketCategory.update({
-        where: { id: ticketCategoryId },
+      // Décrément conditionnel : jamais sous zéro, même en concurrence
+      const { count } = await tx.ticketCategory.updateMany({
+        where: { id: ticketCategoryId, availableSeats: { gt: 0 } },
         data:  { availableSeats: { decrement: 1 } },
       })
+      if (count === 0) {
+        throw new Error('SEATS_GONE') // Capturé en dehors de la transaction
+      }
+      const cat = { price: category.price }
 
       // b. Pré-générer un UUID pour le QR (sera signé avec le ticketId réel après création)
       const tempQRCode = crypto.randomUUID()

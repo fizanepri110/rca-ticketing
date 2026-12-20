@@ -31,7 +31,7 @@ const KEYS: Record<ApiKeyScope, string | undefined> = {
 export type ApiKeyScope = 'internal' | 'scanner' | 'webhook'
 
 type ValidationResult =
-  | { ok: true;  scope: ApiKeyScope }
+  | { ok: true;  scope: ApiKeyScope; session?: JWTPayload }
   | { ok: false; response: NextResponse }
 
 // ── Comparaison en temps constant (anti-timing-attack) ─────────────────────
@@ -143,6 +143,7 @@ export function validateApiKey(
 // ── Helper : accepter JWT OU clé API (endpoints hybrides) ─────────────────
 
 import { getSession } from '@/lib/auth'
+import type { JWTPayload } from '@/types'
 
 export async function validateApiKeyOrSession(
   request: NextRequest,
@@ -156,7 +157,7 @@ export async function validateApiKeyOrSession(
   // Sinon fallback vers session JWT (pour les contrôleurs connectés via browser)
   const session = await getSession()
   if (session && ['CONTROLLER', 'ORGANIZER'].includes(session.role)) {
-    return { ok: true, scope: 'scanner' }
+    return { ok: true, scope: 'scanner', session }
   }
   return {
     ok: false,
