@@ -1,3 +1,4 @@
+import BackButton from '@/components/BackButton'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth'
@@ -43,6 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </aside>
 
       <main style={{ flex: 1, marginLeft: 250, padding: '2rem' }}>
+        <div style={{ marginBottom: '1rem' }}><BackButton fallback="/dashboard" /></div>
         {children}
       </main>
     </div>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import type { PaymentMethod } from '@/types'
+import BackButton from '@/components/BackButton'
 
 interface Category {
   id: string
@@ -105,7 +106,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
       <div className="flag-stripe" />
       <nav style={{ background: 'var(--paper-light)', borderBottom: '3px solid var(--ink)', padding: '0.9rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link href="/" className="poster-title" style={{ fontSize: '1.7rem', color: 'var(--ink)', textDecoration: 'none' }}>Billet<span style={{ color: 'var(--rca-red)' }}>RCA</span></Link>
-        <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700 }}>Guichet · paiement sécurisé</span>
+        <BackButton />
       </nav>
 
       <main style={{ maxWidth: 560, margin: '2rem auto', padding: '0 1rem' }}>

@@ -1,3 +1,4 @@
+import BackButton from '@/components/BackButton'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth'
@@ -36,7 +37,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <a href="/api/auth/logout" style={{ display: 'block', marginTop: '0.5rem', color: '#f87171', textDecoration: 'none', fontSize: '0.8rem' }}>Déconnexion</a>
         </div>
       </aside>
-      <main style={{ marginLeft: 250, flex: 1, padding: '2rem', maxWidth: 1100 }}>{children}</main>
+      <main style={{ marginLeft: 250, flex: 1, padding: '2rem', maxWidth: 1100 }}>
+        <div style={{ marginBottom: '1rem' }}><BackButton fallback="/admin" /></div>
+        {children}
+      </main>
     </div>
   )
 }

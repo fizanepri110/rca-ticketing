@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getSession } from '@/lib/auth'
+import BackButton from './BackButton'
 
 /** Barre de navigation publique : s'adapte à l'utilisateur connecté. */
 export default async function SiteNav() {
@@ -39,6 +40,9 @@ export default async function SiteNav() {
           </div>
         </div>
       </nav>
+      <div className="container-app" style={{ padding: '0.75rem 1rem 0' }}>
+        <BackButton />
+      </div>
     </header>
   )
 }

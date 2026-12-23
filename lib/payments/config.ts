@@ -59,7 +59,12 @@ export function availableMethods(): PayMethod[] {
   if (isMoovConfigured()) live.push('MOOV_MONEY')
   if (isCinetPayConfigured()) live.push('CINETPAY')
   if (live.length > 0) return live
-  return isSimulatorEnabled() ? ['ORANGE_MONEY', 'MOOV_MONEY', 'CINETPAY'] : []
+  // Mode test : CinetPay n'est proposé qu'une fois la base mise à jour
+  // (migration 20261224100000_cinetpay) et PAYMENT_SIMULATOR_CINETPAY=on.
+  if (!isSimulatorEnabled()) return []
+  return process.env.PAYMENT_SIMULATOR_CINETPAY === 'on'
+    ? ['ORANGE_MONEY', 'MOOV_MONEY', 'CINETPAY']
+    : ['ORANGE_MONEY', 'MOOV_MONEY']
 }
 
 /** Jeton secret ajouté à l'URL de rappel (webhook) donnée aux opérateurs. */

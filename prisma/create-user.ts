@@ -7,13 +7,15 @@
  *   npm run user:create -- ADMIN "+23672000001" "Nom" "motdepasse"
  *   npm run organizer:create -- "+23672000001" "Nom" "motdepasse"
  */
+import { normalizePhone } from '../lib/phone'
 import { PrismaClient, UserRole } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
 async function main() {
   const args = process.argv.slice(2)
   const role = (args.length === 4 ? args.shift() : 'ORGANIZER')!.toUpperCase() as UserRole
-  const [phone, name, password] = args
+  const [rawPhone, name, password] = args
+  const phone = rawPhone ? normalizePhone(rawPhone) : rawPhone
   if (!Object.values(UserRole).includes(role) || !phone || !name || !password || password.length < 8) {
     console.error('Usage : npm run user:create -- <ADMIN|ORGANIZER|CONTROLLER|CLIENT> "<téléphone>" "<nom>" "<mot de passe ≥ 8 caractères>"')
     process.exit(1)
