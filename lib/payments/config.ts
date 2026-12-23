@@ -42,13 +42,33 @@ export function isMoovConfigured(): boolean {
   )
 }
 
+export function isCinetPayConfigured(): boolean {
+  return Boolean(process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID)
+}
+
+export type PayMethod = 'ORANGE_MONEY' | 'MOOV_MONEY' | 'CINETPAY'
+
+/**
+ * Moyens de paiement à proposer aux clients.
+ *  - Si au moins un opérateur est branché : uniquement ceux qui sont branchés.
+ *  - Sinon, en mode test (simulateur) : tous, pour pouvoir essayer.
+ */
+export function availableMethods(): PayMethod[] {
+  const live: PayMethod[] = []
+  if (isOrangeConfigured()) live.push('ORANGE_MONEY')
+  if (isMoovConfigured()) live.push('MOOV_MONEY')
+  if (isCinetPayConfigured()) live.push('CINETPAY')
+  if (live.length > 0) return live
+  return isSimulatorEnabled() ? ['ORANGE_MONEY', 'MOOV_MONEY', 'CINETPAY'] : []
+}
+
 /** Jeton secret ajouté à l'URL de rappel (webhook) donnée aux opérateurs. */
 export function getWebhookToken(): string {
   return readSecret(['WEBHOOK_API_KEY'], 'dev_webhook_token_local_only')
 }
 
 /** URL de rappel que l'opérateur appellera après le paiement. */
-export function webhookUrl(method: 'orange' | 'moov'): string {
+export function webhookUrl(method: 'orange' | 'moov' | 'cinetpay'): string {
   const token = encodeURIComponent(getWebhookToken())
   return `${appUrl()}/api/payments/webhook?method=${method}&token=${token}`
 }

@@ -61,7 +61,7 @@ export default async function StatsPage() {
         {Object.entries(methodStats).map(([method, amount]) => (
           <div key={method} style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
             <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
-              {method === 'ORANGE_MONEY' ? '🟠' : '🔵'} {method.replace('_', ' ')}
+              {method === 'ORANGE_MONEY' ? '🟠' : method === 'CINETPAY' ? '💳' : '🔵'} {method.replace('_', ' ')}
             </p>
             <p style={{ fontSize: '1.5rem', fontWeight: 800 }}>{amount.toLocaleString('fr-FR')} XAF</p>
           </div>

@@ -13,7 +13,8 @@ export default function Simulator() {
     const q = new URLSearchParams(window.location.search)
     setOrderId(q.get('id') ?? q.get('ticketId') ?? '')
     setKind(q.get('kind') === 'contribution' ? 'contribution' : 'ticket')
-    setMethod(q.get('method') === 'moov' ? 'Moov Money' : 'Orange Money')
+    const m = q.get('method')
+    setMethod(m === 'moov' ? 'Moov Money' : m === 'cinetpay' ? 'CinetPay' : 'Orange Money')
   }, [])
 
   async function simulate(success: boolean) {

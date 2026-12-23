@@ -44,6 +44,7 @@ enum PaymentMethod {
   ORANGE_MONEY
   MOOV_MONEY
   MTN_MONEY
+  CINETPAY
 }
 
 enum CagnotteStatus {

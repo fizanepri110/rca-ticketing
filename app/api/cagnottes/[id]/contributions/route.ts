@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { initOrangeMoneyPayment } from '@/lib/payments/orange-money'
 import { initMoovMoneyPayment } from '@/lib/payments/moov-money'
+import { initCinetPayPayment, isValidCinetPayAmount } from '@/lib/payments/cinetpay'
 import { PaymentUnavailableError } from '@/lib/payments/config'
 import { applyContributionResult } from '@/lib/payments/confirm'
 import { isOpenForDonations, MAX_CONTRIBUTION, MIN_CONTRIBUTION } from '@/lib/cagnottes'
@@ -15,7 +16,7 @@ const ContributionSchema = z.object({
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(8).max(20),
   amount: z.number().int().min(MIN_CONTRIBUTION).max(MAX_CONTRIBUTION),
-  method: z.enum([PaymentMethod.ORANGE_MONEY, PaymentMethod.MOOV_MONEY]),
+  method: z.enum([PaymentMethod.ORANGE_MONEY, PaymentMethod.MOOV_MONEY, PaymentMethod.CINETPAY]),
   isPublic: z.boolean().default(true),
   message: z.string().trim().max(280).optional(),
 })
@@ -40,6 +41,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     )
   }
   const { name, phone, amount, method, isPublic, message } = parsed.data
+
+  if (method === PaymentMethod.CINETPAY && !isValidCinetPayAmount(amount)) {
+    return NextResponse.json(
+      { error: 'Avec CinetPay, le montant doit être un multiple de 5 F CFA (ex. 1 000, 2 505).' },
+      { status: 400 }
+    )
+  }
 
   const cagnotte = await prisma.cagnotte.findUnique({ where: { id } })
   if (!cagnotte || !isOpenForDonations(cagnotte)) {
@@ -83,6 +91,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })
       payUrl = r.payUrl
       operatorRef = r.payToken
+    } else if (method === PaymentMethod.CINETPAY) {
+      const r = await initCinetPayPayment({
+        orderId: contribution.id,
+        amount,
+        customerPhone: phone,
+        customerName: name,
+        description: `Don ${cagnotte.reference} - ${cagnotte.title}`,
+        kind: 'contribution',
+      })
+      payUrl = r.payUrl
+      operatorRef = r.operatorRef
     } else {
       const r = await initMoovMoneyPayment({
         orderId: contribution.id,

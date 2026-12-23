@@ -4,11 +4,24 @@ import { useState } from 'react'
 const PRESETS = [1000, 2000, 5000, 10000]
 const MIN = 500
 
-export default function DonateForm({ cagnotteId }: { cagnotteId: string }) {
+type Method = 'ORANGE_MONEY' | 'MOOV_MONEY' | 'CINETPAY'
+
+const METHOD_LABEL: Record<Method, string> = {
+  ORANGE_MONEY: 'Orange Money',
+  MOOV_MONEY: 'Moov Money',
+  CINETPAY: 'CinetPay',
+}
+const METHOD_STYLE: Record<Method, React.CSSProperties> = {
+  ORANGE_MONEY: { background: '#ff7900', color: '#000' },
+  MOOV_MONEY: { background: 'var(--rca-blue)', color: '#fff' },
+  CINETPAY: { background: 'var(--rca-green)', color: '#fff' },
+}
+
+export default function DonateForm({ cagnotteId, methods }: { cagnotteId: string; methods: Method[] }) {
   const [amount, setAmount] = useState<number | ''>(2000)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [method, setMethod] = useState<'ORANGE_MONEY' | 'MOOV_MONEY'>('ORANGE_MONEY')
+  const [method, setMethod] = useState<Method | undefined>(methods[0])
   const [isPublic, setIsPublic] = useState(true)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -18,6 +31,8 @@ export default function DonateForm({ cagnotteId }: { cagnotteId: string }) {
     e.preventDefault()
     setError('')
     if (!amount || amount < MIN) { setError(`Le don minimum est de ${MIN} F CFA`); return }
+    if (!method) { setError("Le paiement en ligne n'est pas encore ouvert."); return }
+    if (method === 'CINETPAY' && amount % 5 !== 0) { setError('Avec CinetPay, le montant doit être un multiple de 5 F CFA.'); return }
     setLoading(true)
     try {
       const res = await fetch(`/api/cagnottes/${cagnotteId}/contributions`, {
@@ -64,10 +79,15 @@ export default function DonateForm({ cagnotteId }: { cagnotteId: string }) {
         <span style={label}>Téléphone Mobile Money</span>
         <input required type="tel" placeholder="+236 7X XX XX XX" value={phone} onChange={(e) => setPhone(e.target.value)} style={input} />
       </label>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
-        <button type="button" onClick={() => setMethod('ORANGE_MONEY')} style={{ ...chip(method === 'ORANGE_MONEY'), ...(method === 'ORANGE_MONEY' ? { background: '#ff7900', color: '#000' } : {}) }}>Orange Money</button>
-        <button type="button" onClick={() => setMethod('MOOV_MONEY')} style={{ ...chip(method === 'MOOV_MONEY'), ...(method === 'MOOV_MONEY' ? { background: 'var(--rca-blue)', color: '#fff' } : {}) }}>Moov Money</button>
-      </div>
+      {methods.length === 0 ? (
+        <p style={{ fontWeight: 700, color: 'var(--rca-red)' }}>Le paiement en ligne n&apos;est pas encore ouvert. Revenez bientôt.</p>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(methods.length, 3)}, 1fr)`, gap: '0.4rem' }}>
+          {methods.map((m) => (
+            <button key={m} type="button" onClick={() => setMethod(m)} style={{ ...chip(method === m), ...(method === m ? METHOD_STYLE[m] : {}) }}>{METHOD_LABEL[m]}</button>
+          ))}
+        </div>
+      )}
       <label>
         <span style={label}>Un petit mot (facultatif)</span>
         <textarea maxLength={280} rows={2} value={message} onChange={(e) => setMessage(e.target.value)} style={input} />

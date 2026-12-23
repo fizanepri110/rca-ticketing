@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth'
 import { generateQRCode } from '@/lib/qr'
 import { initOrangeMoneyPayment } from '@/lib/payments/orange-money'
 import { initMoovMoneyPayment } from '@/lib/payments/moov-money'
+import { initCinetPayPayment, isValidCinetPayAmount } from '@/lib/payments/cinetpay'
 import { PaymentUnavailableError } from '@/lib/payments/config'
 import { applyPaymentResult, releaseExpiredReservations } from '@/lib/payments/confirm'
 import { TicketStatus, PaymentStatus, PaymentMethod, EventStatus } from '@prisma/client'
@@ -15,7 +16,7 @@ const MAX_PENDING_PER_USER = 3
 const InitPaymentSchema = z.object({
   ticketCategoryId: z.string().cuid(),
   eventId: z.string().cuid(),
-  method: z.enum([PaymentMethod.ORANGE_MONEY, PaymentMethod.MOOV_MONEY]),
+  method: z.enum([PaymentMethod.ORANGE_MONEY, PaymentMethod.MOOV_MONEY, PaymentMethod.CINETPAY]),
   /** Numéro Mobile Money qui paiera (peut différer du numéro du compte) */
   customerPhone: z.string().min(8).max(20),
 })
@@ -59,6 +60,9 @@ export async function POST(request: NextRequest) {
     }
     if (category.event.status !== EventStatus.PUBLISHED || category.event.date < new Date()) {
       throw new HttpError(400, 'Événement non disponible à la vente')
+    }
+    if (method === PaymentMethod.CINETPAY && !isValidCinetPayAmount(category.price)) {
+      throw new HttpError(400, 'Ce billet ne peut pas être payé par CinetPay (prix non multiple de 5 F CFA).')
     }
 
     // 2. Limiter les réservations en attente (anti-blocage de places)
@@ -119,6 +123,15 @@ export async function POST(request: NextRequest) {
         })
         payUrl = r.payUrl
         operatorRef = r.payToken
+      } else if (method === PaymentMethod.CINETPAY) {
+        const r = await initCinetPayPayment({
+          orderId: ticket.id,
+          amount: category.price,
+          customerPhone,
+          description: `Billet ${category.name} - ${category.event.title}`,
+        })
+        payUrl = r.payUrl
+        operatorRef = r.operatorRef
       } else {
         const r = await initMoovMoneyPayment({
           orderId: ticket.id,
