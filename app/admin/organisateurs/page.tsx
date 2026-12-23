@@ -8,11 +8,11 @@ export default async function AdminApplications() {
     prisma.organizerApplication.findMany({ where: { status: 'PENDING' }, include: { user: { select: { name: true, phone: true, email: true, createdAt: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.organizerApplication.findMany({ where: { status: { not: 'PENDING' } }, include: { user: { select: { name: true } }, reviewedBy: { select: { name: true } } }, orderBy: { reviewedAt: 'desc' }, take: 30 }),
   ])
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.25rem', marginBottom: '1rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.25rem', marginBottom: '1rem' }
 
   return (
     <>
-      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Demandes organisateurs</h1>
+      <h1 style={{ fontSize: '2.4rem', fontWeight: 800, marginBottom: '0.5rem' }}>Demandes organisateurs</h1>
       <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
         Une personne acceptée peut vendre des billets et créer des cagnottes. Elle doit se reconnecter pour voir son espace.
       </p>
@@ -25,8 +25,8 @@ export default async function AdminApplications() {
             <p style={{ marginTop: '0.6rem', whiteSpace: 'pre-wrap', fontSize: '0.9rem' }}>{a.motivation}</p>
           </div>
           <AdminAction url={`/api/admin/applications/${a.id}`} actions={[
-            { label: '✅ Accepter', color: '#16a34a', body: { decision: 'APPROVED' }, withNote: true },
-            { label: '❌ Refuser', color: '#dc2626', body: { decision: 'REJECTED' }, withNote: true },
+            { label: '✅ Accepter', color: 'var(--rca-green)', body: { decision: 'APPROVED' }, withNote: true },
+            { label: '❌ Refuser', color: 'var(--rca-red)', body: { decision: 'REJECTED' }, withNote: true },
           ]} />
         </div>
       ))}

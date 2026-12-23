@@ -33,8 +33,8 @@ export default function ApplicationForm() {
         Présentez-vous et décrivez vos projets (événements, cagnottes…)
         <textarea required minLength={30} maxLength={3000} rows={6} value={motivation} onChange={(e) => setMotivation(e.target.value)} style={input} />
       </label>
-      {error && <p role="alert" style={{ color: '#dc2626' }}>{error}</p>}
-      <button disabled={busy} style={{ padding: '0.75rem', border: 'none', borderRadius: 'var(--radius)', background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
+      {error && <p role="alert" style={{ color: 'var(--rca-red)' }}>{error}</p>}
+      <button disabled={busy} className="btn btn-red">
         Envoyer ma demande
       </button>
     </form>

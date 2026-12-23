@@ -32,7 +32,7 @@ export default function EventActions({ eventId, status, initial }: Props) {
     router.refresh()
   }
 
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem', marginBottom: '1.5rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem', marginBottom: '1.5rem' }
   const input: React.CSSProperties = { width: '100%', padding: '0.625rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: '0.95rem', background: 'var(--background)', color: 'var(--foreground)' }
   const label: React.CSSProperties = { display: 'block', fontWeight: 500, fontSize: '0.85rem', marginBottom: '0.3rem' }
   const btn = (bg: string): React.CSSProperties => ({ padding: '0.625rem 1.1rem', border: 'none', borderRadius: 'var(--radius)', background: bg, color: '#fff', fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 })
@@ -56,7 +56,7 @@ export default function EventActions({ eventId, status, initial }: Props) {
             <p style={{ color: 'var(--muted-foreground)', marginBottom: '1rem', fontSize: '0.9rem' }}>
               L&apos;événement est en brouillon : personne ne le voit. Publiez-le pour ouvrir la vente des billets.
             </p>
-            <button disabled={busy} style={btn('#16a34a')} onClick={() => send('PATCH', { status: 'PUBLISHED' }, 'Événement publié : la vente est ouverte')}>
+            <button disabled={busy} style={btn('var(--rca-green)')} onClick={() => send('PATCH', { status: 'PUBLISHED' }, 'Événement publié : la vente est ouverte')}>
               🚀 Publier et ouvrir la vente
             </button>
           </>
@@ -97,7 +97,7 @@ export default function EventActions({ eventId, status, initial }: Props) {
         </p>
         <button
           disabled={busy}
-          style={btn('#dc2626')}
+          style={btn('var(--rca-red)')}
           onClick={() => { if (window.confirm('Annuler définitivement cet événement ?')) send('DELETE', undefined, 'Événement annulé') }}
         >
           Annuler l&apos;événement

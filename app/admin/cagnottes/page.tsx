@@ -12,7 +12,7 @@ export default async function AdminCagnottes() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1.5rem' }}>Cagnottes</h1>
+      <h1 style={{ fontSize: '2.4rem', fontWeight: 800, marginBottom: '1.5rem' }}>Cagnottes</h1>
       <table style={{ width: '100%', fontSize: '0.85rem', background: 'var(--card)', borderCollapse: 'collapse' }}>
         <thead><tr style={{ textAlign: 'left' }}><th style={{ padding: '0.6rem' }}>Cagnotte</th><th>Organisateur</th><th>Collecté</th><th>Statut</th><th>Action</th></tr></thead>
         <tbody>
@@ -30,9 +30,9 @@ export default async function AdminCagnottes() {
                 <td><span style={{ padding: '0.15rem 0.5rem', borderRadius: 999, background: st.bg, color: st.color }}>{st.label}</span></td>
                 <td>
                   {c.status === 'SUSPENDED' ? (
-                    <AdminAction url={`/api/admin/cagnottes/${c.id}`} actions={[{ label: 'Réactiver', color: '#16a34a', body: { status: 'ACTIVE' } }]} />
+                    <AdminAction url={`/api/admin/cagnottes/${c.id}`} actions={[{ label: 'Réactiver', color: 'var(--rca-green)', body: { status: 'ACTIVE' } }]} />
                   ) : c.status !== 'CLOSED' ? (
-                    <AdminAction url={`/api/admin/cagnottes/${c.id}`} actions={[{ label: 'Suspendre', color: '#dc2626', body: { status: 'SUSPENDED' }, confirm: 'Suspendre cette cagnotte ? Elle disparaît du site et les retraits sont bloqués.' }]} />
+                    <AdminAction url={`/api/admin/cagnottes/${c.id}`} actions={[{ label: 'Suspendre', color: 'var(--rca-red)', body: { status: 'SUSPENDED' }, confirm: 'Suspendre cette cagnotte ? Elle disparaît du site et les retraits sont bloqués.' }]} />
                   ) : null}
                 </td>
               </tr>

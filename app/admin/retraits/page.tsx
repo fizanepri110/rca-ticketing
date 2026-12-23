@@ -21,11 +21,11 @@ export default async function AdminWithdrawals() {
     }),
   ])
   const totals = new Map(await Promise.all([...new Set(open.map((w) => w.cagnotte.id))].map(async (id) => [id, await getTotals(id)] as const)))
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.25rem', marginBottom: '1rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.25rem', marginBottom: '1rem' }
 
   return (
     <>
-      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Retraits</h1>
+      <h1 style={{ fontSize: '2.4rem', fontWeight: 800, marginBottom: '0.5rem' }}>Retraits</h1>
       <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
         1. Vérifiez la justification et <strong>validez</strong>. 2. Versez l&apos;argent depuis le compte marchand. 3. Cliquez sur <strong>Marquer versé</strong> avec la référence du transfert.
       </p>
@@ -47,12 +47,12 @@ export default async function AdminWithdrawals() {
             </div>
             {w.status === 'PENDING' ? (
               <AdminAction url={`/api/admin/withdrawals/${w.id}`} actions={[
-                { label: '✅ Valider', color: '#16a34a', body: { status: 'APPROVED' }, withNote: true },
-                { label: '❌ Refuser', color: '#dc2626', body: { status: 'REJECTED' }, withNote: true },
+                { label: '✅ Valider', color: 'var(--rca-green)', body: { status: 'APPROVED' }, withNote: true },
+                { label: '❌ Refuser', color: 'var(--rca-red)', body: { status: 'REJECTED' }, withNote: true },
               ]} />
             ) : (
               <AdminAction url={`/api/admin/withdrawals/${w.id}`} actions={[
-                { label: '💸 Marquer versé', color: '#2563eb', body: { status: 'PAID' }, withNote: true, confirm: 'Confirmez-vous que l\'argent a bien été envoyé ?' },
+                { label: '💸 Marquer versé', color: 'var(--rca-blue)', body: { status: 'PAID' }, withNote: true, confirm: 'Confirmez-vous que l\'argent a bien été envoyé ?' },
                 { label: 'Annuler', color: '#6b7280', body: { status: 'REJECTED' }, withNote: true },
               ]} />
             )}

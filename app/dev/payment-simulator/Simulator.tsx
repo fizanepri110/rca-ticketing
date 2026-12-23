@@ -50,10 +50,10 @@ export default function Simulator() {
       <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>
         Cette page remplace celle de l&apos;opérateur pendant les tests. Choisissez le résultat du paiement.
       </p>
-      {error && <p style={{ color: '#dc2626', marginBottom: '1rem' }}>❌ {error}</p>}
+      {error && <p style={{ color: 'var(--rca-red)', marginBottom: '1rem' }}>❌ {error}</p>}
       <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <button disabled={busy || !orderId} onClick={() => simulate(true)} style={btn('#16a34a')}>✅ Paiement réussi</button>
-        <button disabled={busy || !orderId} onClick={() => simulate(false)} style={btn('#dc2626')}>❌ Paiement refusé</button>
+        <button disabled={busy || !orderId} onClick={() => simulate(true)} style={btn('var(--rca-green)')}>✅ Paiement réussi</button>
+        <button disabled={busy || !orderId} onClick={() => simulate(false)} style={btn('var(--rca-red)')}>❌ Paiement refusé</button>
       </div>
     </main>
   )

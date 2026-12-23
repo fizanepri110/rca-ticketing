@@ -19,7 +19,7 @@ export default async function AdminHome() {
   const donated = donations._sum.amount ?? 0
   const sold = tickets._sum.amount ?? 0
 
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.25rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.25rem' }
   const todo = [
     { n: apps, label: 'demande(s) organisateur à examiner', href: '/admin/organisateurs' },
     { n: withdrawalsPending, label: 'retrait(s) à valider', href: '/admin/retraits' },
@@ -28,7 +28,7 @@ export default async function AdminHome() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1.5rem' }}>Vue d&apos;ensemble</h1>
+      <h1 style={{ fontSize: '2.4rem', fontWeight: 800, marginBottom: '1.5rem' }}>Vue d&apos;ensemble</h1>
       <div style={{ ...card, marginBottom: '1.5rem' }}>
         <h2 style={{ fontWeight: 700, marginBottom: '0.75rem' }}>À faire</h2>
         <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>

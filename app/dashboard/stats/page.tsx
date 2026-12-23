@@ -54,12 +54,12 @@ export default async function StatsPage() {
 
       {/* Revenus 7 jours */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+        <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
           <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>💰 Revenus (7 jours)</p>
           <p style={{ fontSize: '1.75rem', fontWeight: 800, color: '#10b981' }}>{totalRevenue7d.toLocaleString('fr-FR')} XAF</p>
         </div>
         {Object.entries(methodStats).map(([method, amount]) => (
-          <div key={method} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+          <div key={method} style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
             <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
               {method === 'ORANGE_MONEY' ? '🟠' : '🔵'} {method.replace('_', ' ')}
             </p>
@@ -70,8 +70,8 @@ export default async function StatsPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
         {/* Statuts des billets */}
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
-          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>🎟️ Statuts des billets</h2>
+        <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
+          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>Statuts des billets</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {ticketsByStatus.map((item) => {
               const info = statusLabels[item.status] ?? { label: item.status, color: '#6b7280' }
@@ -89,8 +89,8 @@ export default async function StatsPage() {
         </div>
 
         {/* Top événements */}
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
-          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>🏆 Top événements</h2>
+        <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
+          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>Top événements</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {topEvents.map((ev, i) => {
               const total = ev.categories.reduce((s, c) => s + c.totalSeats, 0)

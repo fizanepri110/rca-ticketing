@@ -1,169 +1,132 @@
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
+import SiteFooter from '@/components/SiteFooter'
+import EventTicket from '@/components/EventTicket'
+import CagnotteCard from '@/components/CagnotteCard'
 import { prisma } from '@/lib/prisma'
-import { EventStatus } from '@prisma/client'
+import { EventStatus, CagnotteStatus } from '@prisma/client'
+import { daysLeft, getCollectedMap } from '@/lib/cagnottes'
 
 // Rendu dynamique à chaque requête (pas de pré-rendu au build)
 export const dynamic = 'force-dynamic'
 
-async function getUpcomingEvents() {
-  return prisma.event.findMany({
-    where: {
-      status: EventStatus.PUBLISHED,
-      date: { gte: new Date() },
-    },
-    include: {
-      organizer: { select: { name: true } },
-      categories: { orderBy: { price: 'asc' } },
-    },
-    orderBy: { date: 'asc' },
-    take: 12,
-  })
-}
-
 export default async function HomePage() {
-  const events = await getUpcomingEvents()
+  const [events, cagnottes] = await Promise.all([
+    prisma.event.findMany({
+      where: { status: EventStatus.PUBLISHED, date: { gte: new Date() } },
+      include: { organizer: { select: { name: true } }, categories: { orderBy: { price: 'asc' } } },
+      orderBy: { date: 'asc' },
+      take: 6,
+    }),
+    prisma.cagnotte.findMany({
+      where: { status: CagnotteStatus.ACTIVE, OR: [{ endDate: null }, { endDate: { gt: new Date() } }] },
+      include: { organizer: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+    }),
+  ])
+  const totals = await getCollectedMap(cagnottes.map((c) => c.id))
+  const tilts = [-1.2, 0.8, -0.5]
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--background)' }}>
-      {/* ── Navigation ── */}
+    <div style={{ minHeight: '100vh' }}>
       <SiteNav />
 
-      {/* ── Hero ── */}
-      <section style={{
-        background: 'linear-gradient(135deg, #1d4ed8 0%, #7c3aed 100%)',
-        color: '#fff',
-        padding: '5rem 1rem',
-        textAlign: 'center',
-      }}>
-        <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', fontWeight: 800, marginBottom: '1rem' }}>
-          La billetterie digitale<br />de la RCA 🇨🇫
-        </h1>
-        <p style={{ fontSize: '1.25rem', opacity: 0.9, maxWidth: 600, margin: '0 auto 2rem' }}>
-          Achetez vos billets en toute sécurité avec Orange Money ou Moov Money.
-          QR codes cryptographiques, validation instantanée.
-        </p>
-        <Link href="/events" style={{
-          background: '#fff',
-          color: 'var(--primary)',
-          padding: '0.875rem 2rem',
-          borderRadius: 'var(--radius)',
-          textDecoration: 'none',
-          fontWeight: 600,
-          display: 'inline-block',
-        }}>
-          Voir les événements →
-        </Link>
+      {/* ── Le mur d'affiches ── */}
+      <section className="container-app" style={{ padding: '2.5rem 1rem 1rem', display: 'grid', gap: '1.75rem', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <div className="tape torn-bottom" style={{ background: 'var(--rca-red)', color: '#fff', padding: '2.25rem 2rem 2.75rem', border: '2px solid var(--ink)', transform: 'rotate(-0.8deg)' }}>
+          <p className="poster-kicker" style={{ color: 'var(--rca-yellow)' }}>Concerts · Matchs · Spectacles</p>
+          <h1 className="poster-title" style={{ fontSize: 'clamp(3rem, 7vw, 5.2rem)', margin: '0.6rem 0 1rem' }}>
+            Ton billet<br />dans<br /><span style={{ color: 'var(--rca-yellow)' }}>ta poche.</span>
+          </h1>
+          <p style={{ fontSize: '1.05rem', maxWidth: 420, marginBottom: '1.5rem' }}>
+            Tu paies avec Orange Money ou Moov Money, tu reçois un QR code, tu le montres à l&apos;entrée. C&apos;est tout.
+          </p>
+          <Link href="/events" className="btn">Voir l&apos;affiche →</Link>
+        </div>
+
+        <div className="tape torn-bottom" style={{ background: 'var(--rca-yellow)', padding: '2.25rem 2rem 2.75rem', border: '2px solid var(--ink)', transform: 'rotate(0.9deg)' }}>
+          <p className="poster-kicker" style={{ color: 'var(--rca-blue)' }}>Associations · Artistes · Quartiers</p>
+          <h2 className="poster-title" style={{ fontSize: 'clamp(3rem, 7vw, 5.2rem)', margin: '0.6rem 0 1rem' }}>
+            On se<br />met<br /><span style={{ color: 'var(--rca-green)' }}>ensemble.</span>
+          </h2>
+          <p style={{ fontSize: '1.05rem', maxWidth: 420, marginBottom: '1.5rem' }}>
+            Des cagnottes pour une école, un album, un tournoi, une fête. Chaque franc retiré est justifié et affiché.
+          </p>
+          <Link href="/cagnottes" className="btn btn-green">Donner un coup de main →</Link>
+        </div>
       </section>
 
-      {/* ── Événements à venir ── */}
-      <main style={{ maxWidth: 1280, margin: '0 auto', padding: '3rem 1rem' }}>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-          Événements à venir
-        </h2>
-        <p style={{ color: 'var(--muted-foreground)', marginBottom: '2rem' }}>
-          {events.length} événement{events.length !== 1 ? 's' : ''} disponible{events.length !== 1 ? 's' : ''}
-        </p>
-
+      {/* ── À l'affiche ── */}
+      <main className="container-app" style={{ padding: '3rem 1rem 0' }}>
+        <SectionTitle kicker={`${events.length} date${events.length > 1 ? 's' : ''} à venir`} title="À l'affiche" href="/events" more="Tout le programme" />
         {events.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '4rem',
-            border: '2px dashed var(--border)',
-            borderRadius: 'var(--radius)',
-            color: 'var(--muted-foreground)',
-          }}>
-            <p style={{ fontSize: '3rem' }}>🎭</p>
-            <p>Aucun événement disponible pour le moment.</p>
-          </div>
+          <EmptyWall text="Le mur est encore vide. Les prochaines dates arrivent bientôt." />
         ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: '1.5rem',
-          }}>
-            {events.map((event) => {
-              const minPrice = event.categories.reduce(
-                (min, cat) => (cat.price < min ? cat.price : min),
-                Infinity
-              )
-              return (
-                <Link
-                  key={event.id}
-                  href={`/events/${event.id}`}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <article style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 'calc(var(--radius) * 2)',
-                    overflow: 'hidden',
-                    background: 'var(--card)',
-                    transition: 'transform 0.2s, box-shadow 0.2s',
-                  }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'
-                      ;(e.currentTarget as HTMLElement).style.boxShadow = '0 12px 30px rgba(0,0,0,0.12)'
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLElement).style.transform = ''
-                      ;(e.currentTarget as HTMLElement).style.boxShadow = ''
-                    }}
-                  >
-                    {/* Image */}
-                    {event.imageUrl ? (
-                      <img src={event.imageUrl} alt={event.title} style={{ width: '100%', height: 200, objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ width: '100%', height: 200, background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem' }}>
-                        🎵
-                      </div>
-                    )}
-
-                    <div style={{ padding: '1.25rem' }}>
-                      <h3 style={{ fontWeight: 700, fontSize: '1.125rem', marginBottom: '0.5rem' }}>
-                        {event.title}
-                      </h3>
-                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
-                        📅 {new Date(event.date).toLocaleDateString('fr-FR', {
-                          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-                        })}
-                      </p>
-                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '1rem' }}>
-                        📍 {event.location}
-                      </p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                          Par {event.organizer.name}
-                        </span>
-                        <span style={{
-                          background: 'var(--primary)',
-                          color: '#fff',
-                          padding: '0.25rem 0.75rem',
-                          borderRadius: 9999,
-                          fontSize: '0.875rem',
-                          fontWeight: 600,
-                        }}>
-                          {minPrice === Infinity ? 'Gratuit' : `À partir de ${minPrice.toLocaleString('fr-FR')} XAF`}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                </Link>
-              )
-            })}
+          <div style={{ display: 'grid', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 460px), 1fr))' }}>
+            {events.map((e) => (
+              <EventTicket key={e.id} id={e.id} title={e.title} date={e.date} location={e.location} organizer={e.organizer.name}
+                imageUrl={e.imageUrl} minPrice={e.categories.length ? e.categories[0].price : null} />
+            ))}
           </div>
         )}
+
+        {/* ── Cagnottes ── */}
+        <div style={{ marginTop: '4rem' }}>
+          <SectionTitle kicker="Solidarité" title="Cagnottes en cours" href="/cagnottes" more="Toutes les cagnottes" />
+          {cagnottes.length === 0 ? (
+            <EmptyWall text="Aucune cagnotte pour le moment." />
+          ) : (
+            <div style={{ display: 'grid', gap: '2rem', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+              {cagnottes.map((c, i) => {
+                const t = totals.get(c.id) ?? { collected: 0, donors: 0 }
+                return <CagnotteCard key={c.id} reference={c.reference} title={c.title} organizer={c.organizer.name} imageUrl={c.imageUrl}
+                  goal={c.goalAmount} collected={t.collected} donors={t.donors} daysLeft={daysLeft(c.endDate)} tilt={tilts[i % 3]} />
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ── Comment ça marche ── */}
+        <section className="sheet ruled" style={{ marginTop: '4rem', padding: '2rem' }}>
+          <h2 style={{ fontSize: '2.2rem', marginBottom: '1.25rem' }}>Comment ça marche</h2>
+          <ol style={{ listStyle: 'none', display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {[
+              ['01', 'Tu choisis', 'Un concert, un match, une pièce de théâtre. Tu choisis ta place : normale, VIP…'],
+              ['02', 'Tu paies', 'Avec Orange Money ou Moov Money, depuis ton téléphone. Pas besoin de carte bancaire.'],
+              ['03', 'Tu entres', 'Ton billet arrive avec un QR code. Le contrôleur le scanne à la porte, une seule fois.'],
+            ].map(([n, t, d]) => (
+              <li key={n} style={{ display: 'flex', gap: '0.9rem' }}>
+                <span className="poster-title" style={{ fontSize: '3rem', color: 'var(--rca-red)' }}>{n}</span>
+                <span><strong style={{ display: 'block', fontSize: '1.1rem', marginBottom: '0.2rem' }}>{t}</strong><span style={{ fontSize: '0.95rem' }}>{d}</span></span>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
 
-      {/* ── Footer ── */}
-      <footer style={{
-        borderTop: '1px solid var(--border)',
-        padding: '2rem 1rem',
-        textAlign: 'center',
-        color: 'var(--muted-foreground)',
-        fontSize: '0.875rem',
-      }}>
-        <p>© {new Date().getFullYear()} BilletRCA — Plateforme de billetterie digitale pour la République Centrafricaine</p>
-      </footer>
+      <SiteFooter />
+    </div>
+  )
+}
+
+function SectionTitle({ kicker, title, href, more }: { kicker: string; title: string; href: string; more: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap', borderBottom: '3px solid var(--ink)', paddingBottom: '0.6rem', marginBottom: '1.5rem' }}>
+      <div>
+        <p className="poster-kicker" style={{ color: 'var(--rca-red)' }}>{kicker}</p>
+        <h2 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.2rem)' }}>{title}</h2>
+      </div>
+      <Link href={href} className="mono" style={{ fontWeight: 700, fontSize: '0.85rem' }}>{more} →</Link>
+    </div>
+  )
+}
+
+function EmptyWall({ text }: { text: string }) {
+  return (
+    <div style={{ padding: '3rem 1.5rem', textAlign: 'center', border: '2px dashed var(--ink)', background: 'repeating-linear-gradient(90deg, transparent 0 60px, rgba(29,26,22,.04) 60px 62px)' }}>
+      <span className="stamp" style={{ color: 'var(--rca-blue)', fontSize: '0.9rem' }}>Affichage libre</span>
+      <p style={{ marginTop: '1rem' }}>{text}</p>
     </div>
   )
 }

@@ -47,7 +47,7 @@ export default function AdminAction({ url, actions }: { url: string; actions: Ac
           </button>
         ))}
       </div>
-      {error && <p style={{ color: '#dc2626', fontSize: '0.8rem' }}>{error}</p>}
+      {error && <p style={{ color: 'var(--rca-red)', fontSize: '0.8rem' }}>{error}</p>}
     </div>
   )
 }

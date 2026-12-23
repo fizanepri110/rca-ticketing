@@ -51,7 +51,7 @@ export default async function DashboardPage() {
       {/* Cartes stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         {stats.map((stat) => (
-          <div key={stat.label} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+          <div key={stat.label} style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{stat.icon}</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: stat.color }}>{stat.value}</div>
             <div style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)', marginTop: '0.25rem' }}>{stat.label}</div>
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Prochains événements */}
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+      <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h2 style={{ fontWeight: 700, fontSize: '1.125rem' }}>Prochains événements</h2>
           <Link href="/dashboard/events/new" style={{ background: 'var(--primary)', color: '#fff', padding: '0.5rem 1rem', borderRadius: 'var(--radius)', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 500 }}>

@@ -46,7 +46,7 @@ export default function WithdrawalForm({ cagnotteId, max }: { cagnotteId: string
       <div><label style={label}>Justification (affichée publiquement)</label><textarea required minLength={20} maxLength={2000} rows={3} value={justification} onChange={(e) => setJustification(e.target.value)} style={input} placeholder="Ex : Achat de 40 tables-bancs auprès de la menuiserie X (devis joint)" /></div>
       <div><label style={label}>Lien vers un justificatif (devis, facture… facultatif)</label><input type="url" value={proofUrl} onChange={(e) => setProofUrl(e.target.value)} style={input} placeholder="https://…" /></div>
       {msg && <p style={{ color: msg.ok ? '#065f46' : '#991b1b' }}>{msg.ok ? '✅' : '❌'} {msg.text}</p>}
-      <button disabled={busy} style={{ padding: '0.7rem', border: 'none', borderRadius: 'var(--radius)', background: '#16a34a', color: '#fff', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>Envoyer la demande</button>
+      <button disabled={busy} style={{ padding: '0.7rem', border: 'none', borderRadius: 'var(--radius)', background: 'var(--rca-green)', color: '#fff', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>Envoyer la demande</button>
     </form>
   )
 }

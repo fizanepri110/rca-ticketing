@@ -4,7 +4,7 @@ export default function CheckoutCancelPage() {
   return (
     <main style={{
       maxWidth: 480, margin: '3rem auto', padding: '2rem', textAlign: 'center',
-      background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)',
+      background: 'var(--card)', border: '2px solid var(--ink)',
     }}>
       <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.75rem' }}>Paiement annulé</h1>
       <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>

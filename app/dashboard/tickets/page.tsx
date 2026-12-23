@@ -32,7 +32,7 @@ export default async function TicketsPage() {
         <p style={{ color: 'var(--muted-foreground)', marginTop: '0.25rem' }}>{tickets.length} billet{tickets.length > 1 ? 's' : ''} au total</p>
       </div>
 
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
             <thead>

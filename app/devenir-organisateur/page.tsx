@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import SiteNav from '@/components/SiteNav'
+import SiteFooter from '@/components/SiteFooter'
 import ApplicationForm from './ApplicationForm'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,7 @@ export default async function DevenirOrganisateurPage() {
     content = (
       <>
         {last?.status === 'REJECTED' && (
-          <p style={{ marginBottom: '1rem', padding: '0.75rem', background: '#fee2e2', borderRadius: 'var(--radius)', color: '#991b1b' }}>
+          <p style={{ marginBottom: '1rem', padding: '0.75rem', border: '2px solid var(--rca-red)', color: 'var(--rca-red)', fontWeight: 700 }}>
             Votre précédente demande n&apos;a pas été retenue{last.adminNote ? ` : ${last.adminNote}` : '.'} Vous pouvez en envoyer une nouvelle.
           </p>
         )}
@@ -45,18 +46,20 @@ export default async function DevenirOrganisateurPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--background)' }}>
+    <div style={{ minHeight: '100vh' }}>
       <SiteNav />
       <main style={{ maxWidth: 680, margin: '0 auto', padding: '3rem 1rem' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.75rem' }}>Devenir organisateur</h1>
+        <p className="poster-kicker" style={{ color: 'var(--rca-red)' }}>Rejoindre l&apos;affiche</p>
+        <h1 style={{ fontSize: 'clamp(2.6rem, 6vw, 4rem)', borderBottom: '3px solid var(--ink)', paddingBottom: '0.4rem', marginBottom: '1rem' }}>Devenir organisateur</h1>
         <p style={{ color: 'var(--muted-foreground)', marginBottom: '2rem', lineHeight: 1.6 }}>
           Les organisateurs peuvent vendre des billets pour leurs événements et lancer des cagnottes
           (projets sociaux, associations, artistes, événements). Chaque demande est examinée par le comité BilletRCA.
         </p>
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+        <div className="sheet ruled tape" style={{ boxShadow: '6px 6px 0 var(--ink)' }}>
           {content}
         </div>
       </main>
+      <SiteFooter />
     </div>
   )
 }

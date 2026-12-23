@@ -34,34 +34,29 @@ export default function MerciStatus() {
   if (error) return <p>{error}</p>
   if (!info) return <p>Vérification de votre paiement…</p>
 
-  const back = <Link href={`/cagnottes/${info.cagnotte.reference}`} style={{ color: 'var(--primary)' }}>← Retour à la cagnotte « {info.cagnotte.title} »</Link>
-
-  if (info.status === 'SUCCESS') {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <p style={{ fontSize: '4rem' }}>🎉</p>
-        <h1 style={{ fontSize: '1.8rem', fontWeight: 800 }}>Merci {info.name} !</h1>
-        <p>Votre don de <strong>{info.amount.toLocaleString('fr-FR')} F CFA</strong> a bien été reçu.</p>
-        {back}
-      </div>
-    )
-  }
-  if (info.status === 'PENDING') {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <p style={{ fontSize: '3rem' }}>⏳</p>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Paiement en cours de confirmation…</h1>
-        <p>Validez le paiement sur votre téléphone si ce n&apos;est pas encore fait. Cette page se met à jour toute seule.</p>
-        {back}
-      </div>
-    )
-  }
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <p style={{ fontSize: '3rem' }}>😕</p>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Le paiement n&apos;a pas abouti</h1>
-      <p>Aucun montant n&apos;a été débité. Vous pouvez réessayer.</p>
+  const back = (
+    <Link href={`/cagnottes/${info.cagnotte.reference}`} className="btn" style={{ alignSelf: 'center', marginTop: '0.5rem' }}>
+      Retour à la cagnotte
+    </Link>
+  )
+  const sheet = (stamp: string, color: string, title: string, body: React.ReactNode) => (
+    <div className="sheet tape" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '2.5rem 1.5rem', boxShadow: '6px 6px 0 var(--ink)' }}>
+      <span className="stamp" style={{ alignSelf: 'center', color, fontSize: '1.3rem' }}>{stamp}</span>
+      <h1 style={{ fontSize: '2.6rem' }}>{title}</h1>
+      <div style={{ fontSize: '1.05rem' }}>{body}</div>
+      <p className="mono" style={{ fontSize: '0.8rem' }}>{info.cagnotte.title} · {info.cagnotte.reference}</p>
       {back}
     </div>
   )
+
+  if (info.status === 'SUCCESS') {
+    return sheet('Reçu', 'var(--rca-green)', `Merci ${info.name} !`,
+      <p>Votre don de <strong>{info.amount.toLocaleString('fr-FR')} F CFA</strong> est bien arrivé. Il apparaît maintenant dans le livre des dons.</p>)
+  }
+  if (info.status === 'PENDING') {
+    return sheet('En attente', 'var(--rca-blue)', 'On attend la confirmation',
+      <p>Validez le paiement sur votre téléphone si ce n&apos;est pas encore fait. Cette page se met à jour toute seule.</p>)
+  }
+  return sheet('Annulé', 'var(--rca-red)', 'Le paiement n\'a pas abouti',
+    <p>Aucun montant n&apos;a été débité. Vous pouvez réessayer.</p>)
 }

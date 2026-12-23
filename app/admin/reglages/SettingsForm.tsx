@@ -24,7 +24,7 @@ export default function SettingsForm({ ticketPercent, cagnottePercent }: { ticke
 
   const input: React.CSSProperties = { width: 120, padding: '0.55rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', marginRight: '0.4rem' }
   return (
-    <form onSubmit={submit} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem', maxWidth: 480, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form onSubmit={submit} style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem', maxWidth: 480, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <label>Commission sur les billets<br /><input inputMode="decimal" required value={t} onChange={(e) => setT(e.target.value)} style={input} />%</label>
       <label>Commission sur les dons (cagnottes)<br /><input inputMode="decimal" required value={c} onChange={(e) => setC(e.target.value)} style={input} />%</label>
       {msg && <p style={{ color: msg.ok ? '#065f46' : '#991b1b' }}>{msg.ok ? '✅' : '❌'} {msg.text}</p>}

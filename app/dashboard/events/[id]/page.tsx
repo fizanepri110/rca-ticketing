@@ -29,7 +29,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         .reduce((n, s) => n + s._count, 0)
 
   const st = EVENT_STATUS[event.status]
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem', marginBottom: '1.5rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem', marginBottom: '1.5rem' }
   const toLocalInput = (d: Date) => new Date(d.getTime() + 60 * 60 * 1000).toISOString().slice(0, 16) // Bangui = UTC+1
 
   return (

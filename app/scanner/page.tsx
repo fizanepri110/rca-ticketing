@@ -67,7 +67,7 @@ const PHASE_CONFIG: Record<ScanPhase, {
   icon:    string
   label:   string
 }> = {
-  idle:         { bg: '#1e3a5f', border: '#2563eb', icon: '🎟️', label: 'Prêt à scanner'       },
+  idle:         { bg: '#1e3a5f', border: 'var(--rca-blue)', icon: '🎟️', label: 'Prêt à scanner'       },
   scanning:     { bg: '#1e3a5f', border: '#3b82f6', icon: '📷', label: 'Pointez vers le QR…'  },
   loading:      { bg: '#1e293b', border: '#6366f1', icon: '⏳', label: 'Vérification…'         },
   valid:        { bg: '#064e3b', border: '#10b981', icon: '✅', label: 'ACCÈS AUTORISÉ'        },
@@ -244,7 +244,7 @@ export default function ScannerPage() {
         flexShrink: 0,
       }}>
         <div>
-          <h1 style={{ fontSize: '1.125rem', fontWeight: 800, margin: 0 }}>🎟️ BilletRCA</h1>
+          <h1 style={{ fontSize: '1.125rem', fontWeight: 800, margin: 0 }}>BilletRCA</h1>
           <p style={{ fontSize: '0.7rem', color: '#64748b', margin: 0 }}>Scanner — Contrôleur</p>
         </div>
 
@@ -568,13 +568,13 @@ function ActionButtons({
 
       {/* Démarrer / Nouveau scan */}
       {phase === 'idle' && (
-        <Btn onClick={onStart} color="#2563eb" disabled={!isOnline}>
+        <Btn onClick={onStart} color="var(--rca-blue)" disabled={!isOnline}>
           📷 Démarrer le scanner
         </Btn>
       )}
 
       {isResultPhase && (
-        <Btn onClick={onReset} color="#2563eb">
+        <Btn onClick={onReset} color="var(--rca-blue)">
           🔄 Nouveau scan
         </Btn>
       )}

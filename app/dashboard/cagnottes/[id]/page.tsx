@@ -33,7 +33,7 @@ export default async function CagnotteDashboardPage({ params }: { params: Promis
     prisma.event.findMany({ where: { organizerId: session.sub, status: { in: ['DRAFT', 'PUBLISHED'] } }, select: { id: true, title: true } }),
   ])
   const st = CAGNOTTE_STATUS[c.status]
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem', marginBottom: '1.5rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem', marginBottom: '1.5rem' }
   const editable = c.status === 'DRAFT' || c.status === 'ACTIVE'
 
   return (
@@ -61,7 +61,7 @@ export default async function CagnotteDashboardPage({ params }: { params: Promis
 
       {c.status !== 'SUSPENDED' && (
         <section style={card}>
-          <h2 style={{ fontWeight: 700, marginBottom: '0.5rem' }}>💸 Demander un retrait</h2>
+          <h2 style={{ fontWeight: 700, marginBottom: '0.5rem' }}>Demander un retrait</h2>
           <p style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)', marginBottom: '1rem' }}>
             Expliquez à quoi servira l&apos;argent. L&apos;équipe BilletRCA vérifie la demande puis vous verse le montant. La justification est affichée publiquement sur la page de la cagnotte.
           </p>
@@ -112,7 +112,7 @@ export default async function CagnotteDashboardPage({ params }: { params: Promis
 
       {editable && (
         <section style={card}>
-          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>✏️ Modifier</h2>
+          <h2 style={{ fontWeight: 700, marginBottom: '1rem' }}>Modifier</h2>
           <CagnotteForm
             mode="edit" cagnotteId={c.id} events={events}
             initial={{
@@ -130,7 +130,7 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
   return (
     <div>
       <p style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>{label}</p>
-      <p style={{ fontWeight: strong ? 800 : 600, fontSize: strong ? '1.2rem' : '1rem', color: strong ? '#16a34a' : undefined }}>{value}</p>
+      <p style={{ fontWeight: strong ? 800 : 600, fontSize: strong ? '1.2rem' : '1rem', color: strong ? 'var(--rca-green)' : undefined }}>{value}</p>
     </div>
   )
 }
