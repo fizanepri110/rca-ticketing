@@ -27,6 +27,11 @@ export default async function EventDetailPage({ params }: Props) {
 
   if (!event) notFound()
 
+  const cagnottes = await prisma.cagnotte.findMany({
+    where: { eventId: event.id, status: 'ACTIVE', OR: [{ endDate: null }, { endDate: { gt: new Date() } }] },
+    select: { reference: true, title: true },
+  })
+
   const totalAvailable = event.categories.reduce((sum, c) => sum + c.availableSeats, 0)
 
   return (
@@ -59,6 +64,11 @@ export default async function EventDetailPage({ params }: Props) {
             </div>
             <h2 style={{ fontWeight: 600, marginBottom: '0.75rem' }}>Description</h2>
             <p style={{ lineHeight: 1.7, color: 'var(--foreground)', whiteSpace: 'pre-wrap' }}>{event.description}</p>
+            {cagnottes.map((c) => (
+              <Link key={c.reference} href={`/cagnottes/${c.reference}`} style={{ display: 'block', marginTop: '1rem', padding: '0.9rem 1rem', borderRadius: 'var(--radius)', background: '#dcfce7', color: '#166534', textDecoration: 'none', fontWeight: 600 }}>
+                🤝 Soutenez aussi cet événement : {c.title} →
+              </Link>
+            ))}
           </div>
 
           {/* Billets */}

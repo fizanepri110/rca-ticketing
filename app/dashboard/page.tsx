@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { TicketStatus, EventStatus } from '@prisma/client'
 import Link from 'next/link'
+import { getSettings, feeOf, bpsToPercent } from '@/lib/platform'
 
 export default async function DashboardPage() {
   const session = await getSession()
@@ -27,10 +28,17 @@ export default async function DashboardPage() {
     }),
   ])
 
+  const settings = await getSettings()
+  const gross = revenue._sum.amount ?? 0
+  const net = gross - feeOf(gross, settings.ticketFeeBps)
+
   const stats = [
     { label: 'Événements créés', value: totalEvents, icon: '🎭', color: '#6366f1' },
     { label: 'Billets vendus', value: totalTickets, icon: '🎟️', color: '#f59e0b' },
-    { label: 'Revenu total', value: `${(revenue._sum.amount ?? 0).toLocaleString('fr-FR')} XAF`, icon: '💰', color: '#10b981' },
+    { label: 'Revenu total', value: `${gross.toLocaleString('fr-FR')} XAF`, icon: '💰', color: '#10b981' },
+    ...(settings.ticketFeeBps > 0
+      ? [{ label: `Net après commission (${bpsToPercent(settings.ticketFeeBps)})`, value: `${net.toLocaleString('fr-FR')} XAF`, icon: '🧾', color: '#0ea5e9' }]
+      : []),
   ]
 
   return (

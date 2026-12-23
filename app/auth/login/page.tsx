@@ -30,6 +30,7 @@ export default function LoginPage() {
       // Retour à la page demandée (?next=), sinon redirection selon le rôle
       const next = safeNext(window.location.search)
       if (next) router.push(next)
+      else if (data.user.role === 'ADMIN') router.push('/admin')
       else if (data.user.role === 'ORGANIZER') router.push('/dashboard')
       else if (data.user.role === 'CONTROLLER') router.push('/scanner')
       else router.push('/tickets')

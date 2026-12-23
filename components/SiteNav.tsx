@@ -21,10 +21,13 @@ export default async function SiteNav() {
       </Link>
       <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <Link href="/events" style={link}>Événements</Link>
+        <Link href="/cagnottes" style={link}>Cagnottes</Link>
         {session ? (
           <>
             <Link href="/tickets" style={link}>Mes billets</Link>
             {session.role === 'ORGANIZER' && <Link href="/dashboard" style={link}>Tableau de bord</Link>}
+            {session.role === 'CLIENT' && <Link href="/devenir-organisateur" style={link}>Devenir organisateur</Link>}
+            {session.role === 'ADMIN' && <Link href="/admin" style={link}>Administration</Link>}
             {(session.role === 'CONTROLLER' || session.role === 'ORGANIZER') && (
               <Link href="/scanner" style={link}>Scanner</Link>
             )}

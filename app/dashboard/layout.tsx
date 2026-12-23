@@ -9,6 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const navItems = [
     { href: '/dashboard', label: '📊 Vue d\'ensemble', exact: true },
     { href: '/dashboard/events', label: '🎭 Mes événements' },
+    { href: '/dashboard/cagnottes', label: '🤝 Mes cagnottes' },
     { href: '/dashboard/tickets', label: '🎟️ Billets' },
     { href: '/dashboard/stats', label: '📈 Statistiques' },
     { href: '/dashboard/controllers', label: '🛂 Contrôleurs' },
