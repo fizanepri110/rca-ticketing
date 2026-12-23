@@ -5,7 +5,7 @@ import { PaymentMethod, Prisma } from '@prisma/client'
 import { getWebhookToken, PaymentUnavailableError } from '@/lib/payments/config'
 import { checkOrangeMoneyStatus, type OperatorCheck } from '@/lib/payments/orange-money'
 import { checkMoovMoneyStatus } from '@/lib/payments/moov-money'
-import { applyPaymentResult } from '@/lib/payments/confirm'
+import { applyContributionResult, applyPaymentResult } from '@/lib/payments/confirm'
 
 function sameToken(a: string, b: string): boolean {
   const ba = Buffer.from(a)
@@ -42,15 +42,23 @@ export async function POST(request: NextRequest) {
   const orderId = String(payload.orderId ?? payload.order_id ?? '')
   if (!orderId) return NextResponse.json({ error: 'orderId manquant' }, { status: 400 })
 
+  // La commande est soit un billet, soit un don de cagnotte
   const ticket = await prisma.ticket.findUnique({
     where: { id: orderId },
     include: { payment: true },
   })
-  if (!ticket?.payment) {
-    console.error(`[WEBHOOK] Billet introuvable pour orderId: ${orderId}`)
-    return NextResponse.json({ error: 'Billet introuvable' }, { status: 404 })
+  const contribution = ticket ? null : await prisma.cagnotteContribution.findUnique({ where: { id: orderId } })
+
+  const payment = ticket?.payment
+    ? { method: ticket.payment.method, amount: ticket.payment.amount, operatorRef: ticket.payment.operatorRef }
+    : contribution
+      ? { method: contribution.method, amount: contribution.amount, operatorRef: contribution.operatorRef }
+      : null
+
+  if (!payment) {
+    console.error(`[WEBHOOK] Commande introuvable pour orderId: ${orderId}`)
+    return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
   }
-  const payment = ticket.payment
 
   try {
     // Revérification auprès de l'opérateur
@@ -77,13 +85,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Montant incohérent' }, { status: 400 })
     }
 
-    const outcome = await applyPaymentResult({
-      ticketId: orderId,
-      success: check.status === 'SUCCESS',
-      transactionId: check.transactionId,
-      webhookData: payload as Prisma.InputJsonValue,
-    })
-    console.log(`[WEBHOOK] Billet ${orderId} → ${outcome}`)
+    const outcome = contribution
+      ? await applyContributionResult({
+          contributionId: orderId,
+          success: check.status === 'SUCCESS',
+          transactionId: check.transactionId,
+        })
+      : await applyPaymentResult({
+          ticketId: orderId,
+          success: check.status === 'SUCCESS',
+          transactionId: check.transactionId,
+          webhookData: payload as Prisma.InputJsonValue,
+        })
+    console.log(`[WEBHOOK] ${contribution ? 'Don' : 'Billet'} ${orderId} → ${outcome}`)
     return NextResponse.json({ received: true, outcome })
   } catch (error) {
     if (error instanceof PaymentUnavailableError) {

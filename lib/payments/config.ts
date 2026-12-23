@@ -52,3 +52,22 @@ export function webhookUrl(method: 'orange' | 'moov'): string {
   const token = encodeURIComponent(getWebhookToken())
   return `${appUrl()}/api/payments/webhook?method=${method}&token=${token}`
 }
+
+export type OrderKind = 'ticket' | 'contribution'
+
+/** Pages vers lesquelles l'opérateur (ou le simulateur) renvoie le payeur. */
+export function orderUrls(kind: OrderKind, orderId: string) {
+  const id = encodeURIComponent(orderId)
+  if (kind === 'contribution') {
+    return {
+      returnUrl: `${appUrl()}/cagnottes/merci?c=${id}`,
+      cancelUrl: `${appUrl()}/cagnottes/merci?c=${id}`,
+      simulatorUrl: `${appUrl()}/dev/payment-simulator?kind=contribution&id=${id}`,
+    }
+  }
+  return {
+    returnUrl: `${appUrl()}/tickets/confirmation?ticketId=${id}`,
+    cancelUrl: `${appUrl()}/checkout/cancel?ticketId=${id}`,
+    simulatorUrl: `${appUrl()}/dev/payment-simulator?kind=ticket&id=${id}`,
+  }
+}

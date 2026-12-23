@@ -118,3 +118,32 @@ export async function releaseExpiredReservations(categoryId?: string): Promise<n
   }
   return expired.length
 }
+
+/**
+ * Applique le résultat d'un paiement à un don de cagnotte. Idempotent.
+ * Retourne 'PAID' | 'CANCELLED' | 'ALREADY_DONE' | 'NOT_FOUND'.
+ */
+export async function applyContributionResult(params: {
+  contributionId: string
+  success: boolean
+  transactionId?: string
+  webhookData?: Prisma.InputJsonValue
+}): Promise<Exclude<ConfirmOutcome, 'REFUND_NEEDED'>> {
+  const { contributionId, success, transactionId } = params
+  const existing = await prisma.cagnotteContribution.findUnique({
+    where: { id: contributionId },
+    select: { status: true },
+  })
+  if (!existing) return 'NOT_FOUND'
+
+  // Mise à jour conditionnelle : une seule notification peut passer
+  const { count } = await prisma.cagnotteContribution.updateMany({
+    where: { id: contributionId, status: PaymentStatus.PENDING },
+    data: {
+      status: success ? PaymentStatus.SUCCESS : PaymentStatus.FAILED,
+      ...(transactionId ? { transactionId } : {}),
+    },
+  })
+  if (count === 0) return 'ALREADY_DONE'
+  return success ? 'PAID' : 'CANCELLED'
+}

@@ -1,6 +1,6 @@
 // ─── Enums (miroir de Prisma) ────────────────────────────────────────────────
 
-export type UserRole = 'CLIENT' | 'ORGANIZER' | 'CONTROLLER'
+export type UserRole = 'CLIENT' | 'ORGANIZER' | 'CONTROLLER' | 'ADMIN'
 export type TicketStatus = 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED' | 'USED'
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED'
 export type PaymentMethod = 'ORANGE_MONEY' | 'MOOV_MONEY' | 'MTN_MONEY'

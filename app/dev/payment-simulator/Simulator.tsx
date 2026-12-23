@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react'
 
 export default function Simulator() {
-  const [ticketId, setTicketId] = useState('')
+  const [orderId, setOrderId] = useState('')
+  const [kind, setKind] = useState<'ticket' | 'contribution'>('ticket')
   const [method, setMethod] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
-    setTicketId(q.get('ticketId') ?? '')
+    setOrderId(q.get('id') ?? q.get('ticketId') ?? '')
+    setKind(q.get('kind') === 'contribution' ? 'contribution' : 'ticket')
     setMethod(q.get('method') === 'moov' ? 'Moov Money' : 'Orange Money')
   }, [])
 
@@ -20,7 +22,7 @@ export default function Simulator() {
     const res = await fetch('/api/payments/simulate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticketId, success }),
+      body: JSON.stringify({ kind, id: orderId, success }),
     })
     if (!res.ok) {
       const data = await res.json().catch(() => ({}))
@@ -28,7 +30,9 @@ export default function Simulator() {
       setBusy(false)
       return
     }
-    window.location.href = `/tickets/confirmation?ticketId=${encodeURIComponent(ticketId)}`
+    window.location.href = kind === 'contribution'
+      ? `/cagnottes/merci?c=${encodeURIComponent(orderId)}`
+      : `/tickets/confirmation?ticketId=${encodeURIComponent(orderId)}`
   }
 
   const btn = (bg: string): React.CSSProperties => ({
@@ -48,8 +52,8 @@ export default function Simulator() {
       </p>
       {error && <p style={{ color: '#dc2626', marginBottom: '1rem' }}>❌ {error}</p>}
       <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <button disabled={busy || !ticketId} onClick={() => simulate(true)} style={btn('#16a34a')}>✅ Paiement réussi</button>
-        <button disabled={busy || !ticketId} onClick={() => simulate(false)} style={btn('#dc2626')}>❌ Paiement refusé</button>
+        <button disabled={busy || !orderId} onClick={() => simulate(true)} style={btn('#16a34a')}>✅ Paiement réussi</button>
+        <button disabled={busy || !orderId} onClick={() => simulate(false)} style={btn('#dc2626')}>❌ Paiement refusé</button>
       </div>
     </main>
   )

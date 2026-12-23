@@ -23,13 +23,14 @@ enum UserRole {
   CLIENT
   ORGANIZER
   CONTROLLER
+  ADMIN // Équipe BilletRCA : validations, retraits, commissions
 }
 
 enum TicketStatus {
   PENDING_PAYMENT // Ticket réservé, paiement en attente
-  PAID            // Paiement confirmé, ticket valide
-  CANCELLED       // Annulé (paiement échoué ou remboursé)
-  USED            // Scanné et validé à l'entrée
+  PAID // Paiement confirmé, ticket valide
+  CANCELLED // Annulé (paiement échoué ou remboursé)
+  USED // Scanné et validé à l'entrée
 }
 
 enum PaymentStatus {
@@ -45,18 +46,38 @@ enum PaymentMethod {
   MTN_MONEY
 }
 
+enum CagnotteStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  SUSPENDED // Suspendue par l'équipe BilletRCA
+}
+
+enum WithdrawalStatus {
+  PENDING // Demandé par l'organisateur
+  APPROVED // Validé par l'équipe, virement à faire
+  PAID // Virement effectué
+  REJECTED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum EventStatus {
-  DRAFT      // En cours de configuration
-  PUBLISHED  // Visible publiquement
+  DRAFT // En cours de configuration
+  PUBLISHED // Visible publiquement
   CANCELLED
-  COMPLETED  // Événement passé
+  COMPLETED // Événement passé
 }
 
 // ─── User ────────────────────────────────────────────────────────────────────
 
 model User {
   id           String   @id @default(cuid())
-  phone        String   @unique               // Numéro de téléphone (identifiant principal)
+  phone        String   @unique // Numéro de téléphone (identifiant principal)
   email        String?  @unique
   name         String
   passwordHash String
@@ -65,11 +86,16 @@ model User {
   updatedAt    DateTime @updatedAt
 
   // Relations
-  eventsOrganized Event[]      @relation("OrganizerEvents")
-  tickets         Ticket[]     @relation("ClientTickets")
-  controllerFor   Controller[] @relation("ControllerUser")
-  orgControllers  Controller[] @relation("OrganizerControllers")
-  scannedTickets  Ticket[]     @relation("TicketScanner")
+  eventsOrganized       Event[]                @relation("OrganizerEvents")
+  tickets               Ticket[]               @relation("ClientTickets")
+  controllerFor         Controller[]           @relation("ControllerUser")
+  orgControllers        Controller[]           @relation("OrganizerControllers")
+  scannedTickets        Ticket[]               @relation("TicketScanner")
+  cagnottes             Cagnotte[]             @relation("OrganizerCagnottes")
+  withdrawalsRequested  CagnotteWithdrawal[]   @relation("WithdrawalRequester")
+  withdrawalsReviewed   CagnotteWithdrawal[]   @relation("WithdrawalReviewer")
+  organizerApplications OrganizerApplication[] @relation("ApplicationUser")
+  applicationsReviewed  OrganizerApplication[] @relation("ApplicationReviewer")
 
   @@map("users")
 }
@@ -80,22 +106,23 @@ model Event {
   id          String      @id @default(cuid())
   title       String
   description String
-  date        DateTime                        // Date/heure de début
-  endDate     DateTime?                       // Date/heure de fin (optionnel)
+  date        DateTime // Date/heure de début
+  endDate     DateTime? // Date/heure de fin (optionnel)
   location    String
   imageUrl    String?
   status      EventStatus @default(DRAFT)
   organizerId String
 
-  organizer   User             @relation("OrganizerEvents", fields: [organizerId], references: [id])
-  categories  TicketCategory[]
-  tickets     Ticket[]
+  organizer  User             @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  categories TicketCategory[]
+  tickets    Ticket[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  Cagnotte  Cagnotte[]
 
   @@index([organizerId])
-  @@index([status, date])   // Recherche d'événements publiés à venir
+  @@index([status, date]) // Recherche d'événements publiés à venir
   @@map("events")
 }
 
@@ -104,16 +131,16 @@ model Event {
 model TicketCategory {
   id             String  @id @default(cuid())
   eventId        String
-  name           String                        // Standard, VIP, VVIP…
+  name           String // Standard, VIP, VVIP…
   description    String?
-  price          Int                           // Prix en Francs CFA (XAF), stocké en entier
+  price          Int // Prix en Francs CFA (XAF), stocké en entier
   totalSeats     Int
   availableSeats Int
-  color          String? @default("#6366F1")   // Couleur d'affichage (hex)
-  sortOrder      Int     @default(0)           // Ordre d'affichage des catégories
+  color          String? @default("#6366F1") // Couleur d'affichage (hex)
+  sortOrder      Int     @default(0) // Ordre d'affichage des catégories
 
-  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  tickets        Ticket[]
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
 
   @@index([eventId])
   @@map("ticket_categories")
@@ -126,25 +153,25 @@ model Ticket {
   clientId   String
   eventId    String
   categoryId String
-  qrCode     String       @unique              // UUID v4 unique, encodé dans le QR
-  signature  String                            // HMAC-SHA256(qrCode|ticketId|eventId) avec QR_SECRET
+  qrCode     String       @unique // UUID v4 unique, encodé dans le QR
+  signature  String // HMAC-SHA256(qrCode|ticketId|eventId) avec QR_SECRET
   status     TicketStatus @default(PENDING_PAYMENT)
-  scannedAt  DateTime?                         // Date/heure du premier (et unique) scan
-  scannedBy  String?                           // userId du contrôleur
+  scannedAt  DateTime? // Date/heure du premier (et unique) scan
+  scannedBy  String? // userId du contrôleur
 
-  client     User           @relation("ClientTickets",   fields: [clientId],   references: [id])
-  event      Event          @relation(fields: [eventId], references: [id])
-  category   TicketCategory @relation(fields: [categoryId], references: [id])
-  scanner    User?          @relation("TicketScanner",   fields: [scannedBy],  references: [id])
-  payment    Payment?
+  client   User           @relation("ClientTickets", fields: [clientId], references: [id])
+  event    Event          @relation(fields: [eventId], references: [id])
+  category TicketCategory @relation(fields: [categoryId], references: [id])
+  scanner  User?          @relation("TicketScanner", fields: [scannedBy], references: [id])
+  payment  Payment?
 
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Index critiques pour la performance
-  @@index([qrCode])      // Validation ultra-rapide au scan
-  @@index([eventId])     // Filtrage par événement
-  @@index([clientId])    // Tickets d'un client
+  @@index([qrCode]) // Validation ultra-rapide au scan
+  @@index([eventId]) // Filtrage par événement
+  @@index([clientId]) // Tickets d'un client
   @@index([status])
   @@map("tickets")
 }
@@ -153,20 +180,20 @@ model Ticket {
 
 model Payment {
   id            String        @id @default(cuid())
-  ticketId      String        @unique             // 1 ticket = 1 paiement
-  transactionId String        @unique             // ID retourné par l'opérateur (Orange/Moov)
-  amount        Int                               // Montant en XAF
+  ticketId      String        @unique // 1 ticket = 1 paiement
+  transactionId String        @unique // ID retourné par l'opérateur (Orange/Moov)
+  amount        Int // Montant en XAF
   method        PaymentMethod
   status        PaymentStatus @default(PENDING)
-  operatorRef   String?                           // Référence complémentaire opérateur
-  webhookData   Json?                             // Payload brut du webhook (audit)
+  operatorRef   String? // Référence complémentaire opérateur
+  webhookData   Json? // Payload brut du webhook (audit)
 
-  ticket        Ticket @relation(fields: [ticketId], references: [id])
+  ticket Ticket @relation(fields: [ticketId], references: [id])
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([transactionId])  // Rapprochement bancaire
+  @@index([transactionId]) // Rapprochement bancaire
   @@index([status])
   @@map("payments")
 }
@@ -179,14 +206,14 @@ model Controller {
   id          String @id @default(cuid())
   userId      String
   organizerId String
-  phone       String                          // Redondant avec User.phone pour recherche rapide
+  phone       String // Redondant avec User.phone pour recherche rapide
 
-  user        User @relation("ControllerUser",       fields: [userId],      references: [id])
-  organizer   User @relation("OrganizerControllers", fields: [organizerId], references: [id])
+  user      User @relation("ControllerUser", fields: [userId], references: [id])
+  organizer User @relation("OrganizerControllers", fields: [organizerId], references: [id])
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 
-  @@unique([userId, organizerId])             // Un user ne peut être contrôleur 2x pour le même orga
+  @@unique([userId, organizerId]) // Un user ne peut être contrôleur 2x pour le même orga
   @@index([organizerId])
   @@index([phone])
   @@map("controllers")
@@ -202,4 +229,110 @@ model LoginAttempt {
 
   @@index([phone, createdAt])
   @@map("login_attempts")
+}
+
+// ─── Cagnottes ───────────────────────────────────────────────────────────────
+
+model Cagnotte {
+  id          String         @id @default(cuid())
+  organizerId String
+  title       String
+  description String?
+  goalAmount  Int? // Objectif en F CFA
+  status      CagnotteStatus @default(DRAFT)
+  reference   String         @unique // Référence publique, ex. CAG-7K3P9Q
+  endDate     DateTime?
+  imageUrl    String?
+  eventId     String? // Événement lié (facultatif)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  organizer     User                   @relation("OrganizerCagnottes", fields: [organizerId], references: [id])
+  event         Event?                 @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  contributions CagnotteContribution[]
+  withdrawals   CagnotteWithdrawal[]
+
+  @@index([organizerId])
+  @@index([status])
+  @@map("cagnottes")
+}
+
+model CagnotteContribution {
+  id               String        @id @default(cuid())
+  cagnotteId       String
+  contributorName  String
+  contributorPhone String
+  isPublic         Boolean       @default(true) // false = don anonyme
+  amount           Int // F CFA
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  notifToken       String?       @unique
+  transactionId    String        @unique
+  operatorRef      String? // payToken / référence opérateur
+  message          String? // Mot de soutien (facultatif)
+  createdAt        DateTime      @default(now())
+
+  cagnotte Cagnotte @relation(fields: [cagnotteId], references: [id], onDelete: Cascade)
+
+  @@index([cagnotteId])
+  @@index([status])
+  @@index([transactionId])
+  @@map("cagnotte_contributions")
+}
+
+model CagnotteWithdrawal {
+  id            String           @id @default(cuid())
+  cagnotteId    String
+  amount        Int
+  justification String
+  proofUrl      String?
+  requestedBy   String
+  status        WithdrawalStatus @default(PENDING)
+  payoutPhone   String? // Numéro qui recevra le virement
+  payoutMethod  PaymentMethod?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  adminNote     String?
+  createdAt     DateTime         @default(now())
+
+  cagnotte   Cagnotte @relation(fields: [cagnotteId], references: [id], onDelete: Cascade)
+  requester  User     @relation("WithdrawalRequester", fields: [requestedBy], references: [id])
+  reviewedBy User?    @relation("WithdrawalReviewer", fields: [reviewedById], references: [id])
+
+  @@index([cagnotteId])
+  @@index([status])
+  @@map("cagnotte_withdrawals")
+}
+
+// ─── Demandes pour devenir organisateur (validées par l'équipe) ──────────────
+
+model OrganizerApplication {
+  id           String            @id @default(cuid())
+  userId       String
+  organization String // Nom de la structure / association / artiste
+  motivation   String
+  status       ApplicationStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  adminNote    String?
+  createdAt    DateTime          @default(now())
+
+  user       User  @relation("ApplicationUser", fields: [userId], references: [id])
+  reviewedBy User? @relation("ApplicationReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([userId])
+  @@map("organizer_applications")
+}
+
+// ─── Réglages de la plateforme (une seule ligne, id = "default") ─────────────
+// Commissions en points de base : 500 = 5 %
+
+model PlatformSettings {
+  id             String   @id @default("default")
+  ticketFeeBps   Int      @default(0)
+  cagnotteFeeBps Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@map("platform_settings")
 }

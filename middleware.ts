@@ -9,6 +9,8 @@ const PROTECTED_ROUTES: Record<string, string[]> = {
   '/scanner': ['CONTROLLER', 'ORGANIZER'],
   '/api/events': ['ORGANIZER'],
   '/api/controllers': ['ORGANIZER'],
+  '/admin': ['ADMIN'],
+  '/api/admin': ['ADMIN'],
 }
 
 // Vérification JWT inline — compatible Edge Runtime (pas d'import next/headers)
@@ -73,5 +75,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/scanner/:path*', '/api/events/:path*', '/api/controllers/:path*'],
+  matcher: ['/dashboard/:path*', '/scanner/:path*', '/api/events/:path*', '/api/controllers/:path*', '/admin/:path*', '/api/admin/:path*'],
 }

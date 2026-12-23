@@ -8,7 +8,8 @@
  */
 
 import {
-  appUrl, isMoovConfigured, isSimulatorEnabled, webhookUrl, PaymentUnavailableError,
+  isMoovConfigured, isSimulatorEnabled, orderUrls, webhookUrl, PaymentUnavailableError,
+  type OrderKind,
 } from './config'
 import type { OperatorCheck } from './orange-money'
 
@@ -36,7 +37,9 @@ export async function initMoovMoneyPayment(params: {
   amount: number
   customerPhone: string
   description: string
+  kind?: OrderKind
 }): Promise<MoovMoneyInitResponse> {
+  const urls = orderUrls(params.kind ?? 'ticket', params.orderId)
   if (isMoovConfigured()) {
     const res = await fetch(`${baseUrl()}/payment/init`, {
       method: 'POST',
@@ -49,7 +52,7 @@ export async function initMoovMoneyPayment(params: {
         phone: params.customerPhone,
         description: params.description,
         callbackUrl: webhookUrl('moov'),
-        returnUrl: `${appUrl()}/tickets/confirmation?ticketId=${params.orderId}`,
+        returnUrl: urls.returnUrl,
       }),
     })
     if (!res.ok) throw new Error(`Moov Money API error: ${res.status}`)
@@ -62,7 +65,7 @@ export async function initMoovMoneyPayment(params: {
   return {
     success: true,
     transactionId: `SIM_MOOV_${params.orderId}`,
-    redirectUrl: `${appUrl()}/dev/payment-simulator?method=moov&ticketId=${params.orderId}`,
+    redirectUrl: `${urls.simulatorUrl}&method=moov`,
     message: 'Paiement simulé',
   }
 }
