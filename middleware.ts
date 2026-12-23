@@ -64,6 +64,12 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Accès interdit' }, { status: 403 })
     }
+    // Un client qui veut organiser : on lui ouvre son espace en un clic
+    if (matchedRoute === '/dashboard' && payload.role === 'CLIENT') {
+      const url = new URL('/devenir-organisateur', request.url)
+      url.searchParams.set('next', pathname)
+      return NextResponse.redirect(url)
+    }
     return NextResponse.redirect(new URL('/', request.url))
   }
 

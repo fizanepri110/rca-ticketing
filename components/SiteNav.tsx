@@ -25,11 +25,17 @@ export default async function SiteNav() {
           <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <Link href="/events" style={link}>Événements</Link>
             <Link href="/cagnottes" style={link}>Cagnottes</Link>
+            <Link
+              href={session?.role === 'ORGANIZER' ? '/dashboard/events/new' : '/devenir-organisateur?next=/dashboard/events/new'}
+              className="btn btn-green" style={{ padding: '0.45rem 1rem', fontSize: '0.95rem' }}
+            >
+              + Créer un événement
+            </Link>
             {session ? (
               <>
                 <Link href="/tickets" style={link}>Mes billets</Link>
                 {session.role === 'ORGANIZER' && <Link href="/dashboard" style={link}>Mon espace</Link>}
-                {session.role === 'CLIENT' && <Link href="/devenir-organisateur" style={link}>Devenir organisateur</Link>}
+                {session.role === 'CLIENT' && <Link href="/devenir-organisateur?next=/dashboard/cagnottes/new" style={link}>Lancer une cagnotte</Link>}
                 {session.role === 'ADMIN' && <Link href="/admin" style={link}>Administration</Link>}
                 {(session.role === 'CONTROLLER' || session.role === 'ORGANIZER') && <Link href="/scanner" style={link}>Scanner</Link>}
                 <a href="/api/auth/logout" style={{ ...link, color: 'var(--rca-red)' }}>Sortir</a>

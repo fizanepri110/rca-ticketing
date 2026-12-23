@@ -12,13 +12,15 @@ const CagnotteInputSchema = z.object({
   endDate: z.string().min(1),
   imageUrl: z.string().url().optional().or(z.literal('')),
   eventId: z.string().cuid().optional().or(z.literal('')),
+  /** true = ouverte aux dons tout de suite ; false = brouillon */
+  publish: z.boolean().optional(),
 })
 
 // ── POST /api/cagnottes — créer une cagnotte (organisateur validé) ─────────
 export async function POST(request: NextRequest) {
   const session = await getSession()
   if (!session || session.role !== 'ORGANIZER') {
-    return NextResponse.json({ error: 'Réservé aux organisateurs validés' }, { status: 403 })
+    return NextResponse.json({ error: 'Ouvrez d\'abord votre espace organisateur' }, { status: 403 })
   }
 
   const parsed = CagnotteInputSchema.safeParse(await request.json().catch(() => null))
@@ -53,7 +55,7 @@ export async function POST(request: NextRequest) {
           imageUrl: data.imageUrl || null,
           eventId: data.eventId || null,
           reference: newReference(),
-          status: CagnotteStatus.DRAFT,
+          status: data.publish ? CagnotteStatus.ACTIVE : CagnotteStatus.DRAFT,
         },
       })
       return NextResponse.json(cagnotte, { status: 201 })
