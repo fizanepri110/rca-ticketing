@@ -3,7 +3,7 @@
 export type UserRole = 'CLIENT' | 'ORGANIZER' | 'CONTROLLER' | 'ADMIN'
 export type TicketStatus = 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED' | 'USED'
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED'
-export type PaymentMethod = 'ORANGE_MONEY' | 'MOOV_MONEY' | 'MTN_MONEY'
+export type PaymentMethod = 'ORANGE_MONEY' | 'MOOV_MONEY' | 'MTN_MONEY' | 'CINETPAY'
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'COMPLETED'
 
 // ─── Entités ─────────────────────────────────────────────────────────────────

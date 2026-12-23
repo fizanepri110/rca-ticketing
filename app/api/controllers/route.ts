@@ -1,3 +1,4 @@
+import { normalizePhone } from '@/lib/phone'
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
@@ -37,7 +38,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Données invalides', details: parsed.error.issues }, { status: 400 })
   }
-  const { phone, name, password } = parsed.data
+  const { name, password } = parsed.data
+  const phone = normalizePhone(parsed.data.phone)
 
   const existing = await prisma.user.findUnique({ where: { phone } })
   let userId: string

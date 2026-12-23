@@ -1,7 +1,7 @@
 # 🎟️ BilletRCA — Plateforme de Billetterie Digitale pour la RCA
 
 Plateforme de billetterie digitale moderne pour la République Centrafricaine.
-**Next.js 15 · TypeScript · Prisma · PostgreSQL · Orange Money · Moov Money**
+**Next.js 15 · TypeScript · Prisma · PostgreSQL · Orange Money · Moov Money · CinetPay**
 
 ---
 
@@ -257,6 +257,14 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 | `MOOV_MONEY_API_URL` | ⚠️ | URL API Moov Money RCA |
 | `MOOV_MONEY_MERCHANT_ID` | ⚠️ | ID marchand Moov Money |
 | `MOOV_MONEY_API_KEY` | ⚠️ | Clé API Moov Money |
+| `CINETPAY_API_KEY` | ⚠️ | Clé API CinetPay (back-office CinetPay → Intégrations) |
+| `CINETPAY_SITE_ID` | ⚠️ | Identifiant du site CinetPay |
+| `CINETPAY_CHANNELS` | ❌ | `ALL` (défaut), `MOBILE_MONEY`, `CREDIT_CARD` ou `WALLET` |
+
+> Seuls les moyens de paiement dont les clés sont présentes sont proposés aux clients.
+> Le prix d'un billet ou d'un don payé par CinetPay doit être un multiple de 5 F CFA.
+> Dans le back-office CinetPay, aucune URL de notification n'est à saisir : le site
+> l'envoie lui-même à chaque paiement (`/api/payments/webhook?method=cinetpay&token=…`).
 
 > ⚠️ = Requis en production seulement. En développement, des stubs sont utilisés.
 

@@ -5,6 +5,7 @@ import { PaymentMethod, Prisma } from '@prisma/client'
 import { getWebhookToken, PaymentUnavailableError } from '@/lib/payments/config'
 import { checkOrangeMoneyStatus, type OperatorCheck } from '@/lib/payments/orange-money'
 import { checkMoovMoneyStatus } from '@/lib/payments/moov-money'
+import { checkCinetPayStatus } from '@/lib/payments/cinetpay'
 import { applyContributionResult, applyPaymentResult } from '@/lib/payments/confirm'
 
 function sameToken(a: string, b: string): boolean {
@@ -14,7 +15,7 @@ function sameToken(a: string, b: string): boolean {
 }
 
 /**
- * POST /api/payments/webhook?method=orange|moov&token=…
+ * POST /api/payments/webhook?method=orange|moov|cinetpay&token=…
  * ─────────────────────────────────────────────────────────────────────────────
  * Reçoit les notifications de paiement des opérateurs.
  *
@@ -32,14 +33,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   }
 
+  // Orange/Moov envoient du JSON ; CinetPay envoie un formulaire (x-www-form-urlencoded)
   let payload: Record<string, unknown>
+  const raw = await request.text()
+  const contentType = request.headers.get('content-type') ?? ''
   try {
-    payload = JSON.parse(await request.text())
+    payload = contentType.includes('application/x-www-form-urlencoded')
+      ? Object.fromEntries(new URLSearchParams(raw))
+      : JSON.parse(raw)
   } catch {
-    return NextResponse.json({ error: 'JSON invalide' }, { status: 400 })
+    return NextResponse.json({ error: 'Contenu invalide' }, { status: 400 })
   }
 
-  const orderId = String(payload.orderId ?? payload.order_id ?? '')
+  const orderId = String(payload.orderId ?? payload.order_id ?? payload.cpm_trans_id ?? '')
   if (!orderId) return NextResponse.json({ error: 'orderId manquant' }, { status: 400 })
 
   // La commande est soit un billet, soit un don de cagnotte
@@ -71,6 +77,8 @@ export async function POST(request: NextRequest) {
       })
     } else if (payment.method === PaymentMethod.MOOV_MONEY) {
       check = await checkMoovMoneyStatus({ transactionId: payment.operatorRef ?? '', orderId })
+    } else if (payment.method === PaymentMethod.CINETPAY) {
+      check = await checkCinetPayStatus({ transactionId: payment.operatorRef || orderId })
     } else {
       return NextResponse.json({ error: 'Moyen de paiement non géré' }, { status: 400 })
     }
@@ -109,7 +117,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Certains opérateurs envoient un GET pour vérifier l'URL
+// Certains opérateurs (dont CinetPay) envoient un GET pour vérifier l'URL
 export async function GET() {
   return NextResponse.json({ status: 'ok', service: 'BilletRCA Webhook' })
 }

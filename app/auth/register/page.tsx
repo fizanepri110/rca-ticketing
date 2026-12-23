@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { safeNext } from '@/lib/safe-next'
+import BackButton from '@/components/BackButton'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -42,6 +43,8 @@ export default function RegisterPage() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <div className="flag-stripe" />
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2.5rem 1rem' }}>
+      <div style={{ width: '100%', maxWidth: 460 }}>
+      <div style={{ marginBottom: '1rem' }}><BackButton /></div>
       <div className="sheet tape" style={{ padding: '2.5rem 2rem', width: '100%', maxWidth: 460, boxShadow: '8px 8px 0 var(--ink)', transform: 'rotate(-0.5deg)' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -64,11 +67,8 @@ export default function RegisterPage() {
           </div>
           <div>
             <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Téléphone *</label>
-            <input style={inputStyle} type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+236 75 00 00 00" />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Email (optionnel)</label>
-            <input style={inputStyle} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="marie@example.com" />
+            <input style={inputStyle} type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="75 00 00 00" />
+            <p style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)', marginTop: '0.3rem' }}>Votre numéro sert à vous connecter. Les espaces ne comptent pas.</p>
           </div>
           <div>
             <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Mot de passe *</label>
@@ -82,6 +82,7 @@ export default function RegisterPage() {
           Déjà un compte ?{' '}
           <Link href="/auth/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Se connecter</Link>
         </p>
+      </div>
       </div>
       </div>
     </div>

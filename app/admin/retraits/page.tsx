@@ -5,7 +5,7 @@ import { WITHDRAWAL_STATUS } from '@/lib/labels'
 
 export const dynamic = 'force-dynamic'
 
-const METHOD = { ORANGE_MONEY: 'Orange Money', MOOV_MONEY: 'Moov Money' } as Record<string, string>
+const METHOD = { ORANGE_MONEY: 'Orange Money', MOOV_MONEY: 'Moov Money', CINETPAY: 'CinetPay' } as Record<string, string>
 
 export default async function AdminWithdrawals() {
   const [open, done] = await Promise.all([

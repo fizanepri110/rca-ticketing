@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { safeNext } from '@/lib/safe-next'
+import BackButton from '@/components/BackButton'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -46,6 +47,8 @@ export default function LoginPage() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <div className="flag-stripe" />
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2.5rem 1rem' }}>
+      <div style={{ width: '100%', maxWidth: 420 }}>
+      <div style={{ marginBottom: '1rem' }}><BackButton /></div>
       <div className="sheet tape" style={{ padding: '2.5rem 2rem', width: '100%', maxWidth: 420, boxShadow: '8px 8px 0 var(--ink)', transform: 'rotate(-0.5deg)' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -68,7 +71,7 @@ export default function LoginPage() {
             </label>
             <input
               type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required
-              placeholder="+236 75 00 00 00"
+              placeholder="75 00 00 00"
               style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: '1rem', background: 'var(--background)', color: 'var(--foreground)' }}
             />
           </div>
@@ -93,6 +96,7 @@ export default function LoginPage() {
           Pas encore de compte ?{' '}
           <Link href={`/auth/register${search}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Créer un compte</Link>
         </p>
+      </div>
       </div>
       </div>
     </div>

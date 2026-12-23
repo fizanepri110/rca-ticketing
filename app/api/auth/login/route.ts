@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { signToken, COOKIE_NAME } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
+import { normalizePhone } from '@/lib/phone'
 
 const MAX_FAILURES = 5
 const LOCK_WINDOW_MS = 15 * 60 * 1000
@@ -15,7 +16,9 @@ const LoginSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { phone, password } = LoginSchema.parse(body)
+    const parsed = LoginSchema.parse(body)
+    const phone = normalizePhone(parsed.phone)
+    const password = parsed.password
 
     // Anti force brute : au-delà de MAX_FAILURES échecs récents, on bloque
     const since = new Date(Date.now() - LOCK_WINDOW_MS)
@@ -29,7 +32,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const user = await prisma.user.findUnique({ where: { phone } })
+    // Anciens comptes : numéro enregistré tel quel, avant la mise en forme
+    const user =
+      (await prisma.user.findUnique({ where: { phone } })) ??
+      (parsed.phone.trim() !== phone ? await prisma.user.findUnique({ where: { phone: parsed.phone.trim() } }) : null)
     const valid = user ? await bcrypt.compare(password, user.passwordHash) : false
     if (!user || !valid) {
       await prisma.loginAttempt.create({ data: { phone } })

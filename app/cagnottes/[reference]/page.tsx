@@ -6,6 +6,7 @@ import SiteNav from '@/components/SiteNav'
 import SiteFooter from '@/components/SiteFooter'
 import Thermometer from '@/components/Thermometer'
 import DonateForm from './DonateForm'
+import { availableMethods } from '@/lib/payments/config'
 import { daysLeft, formatXAF, getTotals, isOpenForDonations, REFERENCE_RE } from '@/lib/cagnottes'
 
 export const dynamic = 'force-dynamic'
@@ -131,7 +132,7 @@ export default async function CagnottePage({ params }: Props) {
                 </div>
               </div>
               <div style={{ borderTop: '2px dashed var(--ink)', marginTop: '1.25rem', paddingTop: '1.25rem' }}>
-                {open ? <DonateForm cagnotteId={c.id} /> : <p style={{ textAlign: 'center' }}>Cette cagnotte est terminée. Merci à tous les donateurs !</p>}
+                {open ? <DonateForm cagnotteId={c.id} methods={availableMethods()} /> : <p style={{ textAlign: 'center' }}>Cette cagnotte est terminée. Merci à tous les donateurs !</p>}
               </div>
             </div>
 

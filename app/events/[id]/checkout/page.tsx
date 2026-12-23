@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import type { PaymentMethod } from '@/types'
+import BackButton from '@/components/BackButton'
 
 interface Category {
   id: string
@@ -27,6 +28,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   const [event, setEvent] = useState<EventInfo | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
   const [method, setMethod] = useState<PaymentMethod>('ORANGE_MONEY')
+  const [enabled, setEnabled] = useState<PaymentMethod[] | null>(null)
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -40,6 +42,17 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   useEffect(() => {
     fetch('/api/auth/me').then((r) => { if (r.status === 401) goToLogin() })
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Seuls les moyens de paiement réellement branchés sont proposés
+  useEffect(() => {
+    fetch('/api/payments/methods')
+      .then((r) => r.json())
+      .then((d: { methods: PaymentMethod[] }) => {
+        setEnabled(d.methods)
+        if (d.methods.length > 0) setMethod(d.methods[0])
+      })
+      .catch(() => setEnabled([]))
   }, [])
 
   useEffect(() => {
@@ -81,17 +94,19 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  const paymentMethods: { id: PaymentMethod; label: string; logo: string; color: string }[] = [
+  const allMethods: { id: PaymentMethod; label: string; logo: string; color: string }[] = [
     { id: 'ORANGE_MONEY', label: 'Orange Money', logo: '🟠', color: '#FF7900' },
     { id: 'MOOV_MONEY',   label: 'Moov Money',   logo: '🔵', color: '#0066CC' },
+    { id: 'CINETPAY',     label: 'CinetPay',     logo: '💳', color: '#1f7a35' },
   ]
+  const paymentMethods = allMethods.filter((pm) => enabled?.includes(pm.id))
 
   return (
     <div style={{ minHeight: '100vh' }}>
       <div className="flag-stripe" />
       <nav style={{ background: 'var(--paper-light)', borderBottom: '3px solid var(--ink)', padding: '0.9rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link href="/" className="poster-title" style={{ fontSize: '1.7rem', color: 'var(--ink)', textDecoration: 'none' }}>Billet<span style={{ color: 'var(--rca-red)' }}>RCA</span></Link>
-        <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700 }}>Guichet · paiement sécurisé</span>
+        <BackButton />
       </nav>
 
       <main style={{ maxWidth: 560, margin: '2rem auto', padding: '0 1rem' }}>
@@ -135,12 +150,15 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
             {/* Méthode de paiement */}
             <div>
               <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.75rem', fontSize: '0.875rem' }}>Moyen de paiement *</label>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
+              {enabled && paymentMethods.length === 0 && (
+                <p style={{ fontWeight: 700, color: 'var(--rca-red)' }}>Le paiement en ligne n&apos;est pas encore ouvert. Revenez bientôt.</p>
+              )}
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 {paymentMethods.map((pm) => (
                   <button
                     key={pm.id} type="button" onClick={() => setMethod(pm.id)}
                     style={{
-                      flex: 1, padding: '0.875rem', border: '2px solid var(--ink)',
+                      flex: '1 1 140px', padding: '0.875rem', border: '2px solid var(--ink)',
                       background: method === pm.id ? pm.color : 'var(--paper-light)', boxShadow: method === pm.id ? '3px 3px 0 var(--ink)' : 'none',
                       cursor: 'pointer', transition: 'all 0.15s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.375rem',
                     }}
@@ -153,7 +171,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
             </div>
 
             <button
-              type="submit" disabled={loading || !category}
+              type="submit" disabled={loading || !category || paymentMethods.length === 0}
               className="btn btn-red" style={{ width: '100%', fontSize: '1.3rem' }}
             >
               {loading ? '⏳ Traitement en cours…' : `Payer ${category ? category.price.toLocaleString('fr-FR') + ' XAF' : ''}`}
