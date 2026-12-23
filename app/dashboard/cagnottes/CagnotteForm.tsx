@@ -22,6 +22,7 @@ export default function CagnotteForm({ mode, cagnotteId, initial, events }: Prop
   const router = useRouter()
   const [f, setF] = useState(initial)
   const [busy, setBusy] = useState(false)
+  const [publish, setPublish] = useState(true)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   async function submit(e: React.FormEvent) {
@@ -35,6 +36,7 @@ export default function CagnotteForm({ mode, cagnotteId, initial, events }: Prop
       endDate: new Date(`${f.endDate}T23:59:00+01:00`).toISOString(),
       imageUrl: f.imageUrl,
       eventId: f.eventId,
+      ...(mode === 'create' ? { publish } : {}),
     }
     const res = await fetch(mode === 'create' ? '/api/cagnottes' : `/api/cagnottes/${cagnotteId}`, {
       method: mode === 'create' ? 'POST' : 'PATCH',
@@ -68,9 +70,15 @@ export default function CagnotteForm({ mode, cagnotteId, initial, events }: Prop
           {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
         </select>
       </div>
+      {mode === 'create' && (
+        <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', fontWeight: 700, padding: '0.9rem', border: '2px solid var(--ink)', background: 'var(--paper-light)' }}>
+          <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} style={{ width: 20, height: 20 }} />
+          Ouvrir aux dons tout de suite (sinon : brouillon, visible par vous seul)
+        </label>
+      )}
       {msg && <p style={{ padding: '0.75rem', borderRadius: 'var(--radius)', background: msg.ok ? '#d1fae5' : '#fee2e2', color: msg.ok ? '#065f46' : '#991b1b' }}>{msg.text}</p>}
       <button disabled={busy} style={{ padding: '0.75rem', border: 'none', borderRadius: 'var(--radius)', background: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
-        {mode === 'create' ? 'Créer la cagnotte (brouillon)' : 'Enregistrer'}
+        {mode === 'create' ? (publish ? 'Créer et ouvrir aux dons' : 'Créer le brouillon') : 'Enregistrer'}
       </button>
     </form>
   )

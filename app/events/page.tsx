@@ -36,7 +36,7 @@ export default async function EventsPage() {
             <span className="stamp" style={{ color: 'var(--rca-blue)', fontSize: '1rem' }}>Affichage libre</span>
             <p style={{ marginTop: '1rem', fontSize: '1.1rem' }}>Aucun événement pour le moment.</p>
             <p style={{ marginTop: '0.4rem' }}>
-              Vous organisez quelque chose ? <Link href="/devenir-organisateur" style={{ color: 'var(--rca-red)', fontWeight: 700 }}>Devenez organisateur</Link>.
+              Vous organisez quelque chose ? <Link href="/devenir-organisateur?next=/dashboard/events/new" style={{ color: 'var(--rca-red)', fontWeight: 700 }}>Créez votre événement</Link>.
             </p>
           </div>
         ) : (

@@ -21,6 +21,8 @@ const CreateEventSchema = z.object({
   location: z.string().min(3),
   imageUrl: z.string().url().optional().or(z.literal('')),
   categories: z.array(CategorySchema).min(1),
+  /** true = en vente tout de suite ; false = brouillon */
+  publish: z.boolean().optional(),
 })
 
 // ── GET /api/events – liste publique ─────────────────────────────────────────
@@ -57,6 +59,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const data = CreateEventSchema.parse(body)
+    const start = new Date(data.date)
+    if (Number.isNaN(start.getTime()) || start <= new Date()) {
+      return NextResponse.json({ error: 'La date de l\'événement doit être dans le futur' }, { status: 400 })
+    }
 
     const event = await prisma.event.create({
       data: {
@@ -66,7 +72,7 @@ export async function POST(request: NextRequest) {
         endDate: data.endDate ? new Date(data.endDate) : undefined,
         location: data.location,
         imageUrl: data.imageUrl || undefined,
-        status: EventStatus.DRAFT,
+        status: data.publish ? EventStatus.PUBLISHED : EventStatus.DRAFT,
         organizerId: session.sub,
         categories: {
           create: data.categories.map((cat, i) => ({

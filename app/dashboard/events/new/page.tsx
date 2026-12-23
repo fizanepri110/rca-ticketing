@@ -21,6 +21,7 @@ export default function NewEventPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES)
+  const [publish, setPublish] = useState(true)
 
   const [form, setForm] = useState({
     title: '', description: '', date: '', endDate: '', location: '', imageUrl: '',
@@ -48,6 +49,10 @@ export default function NewEventPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
+          // L'heure saisie est celle de Bangui (UTC+1)
+          date: form.date ? `${form.date}:00+01:00` : form.date,
+          endDate: form.endDate ? `${form.endDate}:00+01:00` : undefined,
+          publish,
           categories: categories.map((c) => ({
             ...c,
             price: parseInt(c.price),
@@ -127,12 +132,17 @@ export default function NewEventPage() {
           </div>
         </div>
 
+        <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', fontWeight: 700, padding: '0.9rem', border: '2px solid var(--ink)', background: 'var(--paper-light)' }}>
+          <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} style={{ width: 20, height: 20 }} />
+          Mettre en vente tout de suite (sinon : brouillon, visible par vous seul)
+        </label>
+
         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => router.back()} style={{ padding: '0.75rem 1.5rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--card)', cursor: 'pointer', fontWeight: 500 }}>
             Annuler
           </button>
           <button type="submit" disabled={loading} style={{ padding: '0.75rem 1.5rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius)', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 600, opacity: loading ? 0.7 : 1 }}>
-            {loading ? '⏳ Création…' : '🚀 Créer l\'événement'}
+            {loading ? 'Création…' : publish ? 'Créer et mettre en vente' : 'Créer le brouillon'}
           </button>
         </div>
       </form>
