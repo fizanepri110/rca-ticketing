@@ -287,6 +287,20 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 | `POST` | `/api/payments/webhook` | Opérateur | Webhook confirmation paiement |
 | `GET` | `/api/tickets` | Client/Organizer | Liste des billets |
 
+### Cagnottes
+| Méthode | Route | Accès | Description |
+|---------|-------|-------|-------------|
+| `POST` | `/api/cagnottes` | Organizer | Créer une cagnotte (brouillon) |
+| `PATCH` | `/api/cagnottes/[id]` | Organizer (propriétaire) | Modifier, publier, clôturer |
+| `POST` | `/api/cagnottes/[id]/contributions` | Public | Faire un don (nom + téléphone, min. 500 F CFA) |
+| `GET` | `/api/contributions/[id]` | Public | État d'un don (page Merci) |
+| `POST` | `/api/cagnottes/[id]/withdrawals` | Organizer (propriétaire) | Demander un retrait justifié |
+| `POST` | `/api/organizer-applications` | Connecté (client) | Demander à devenir organisateur |
+| `PATCH` | `/api/admin/applications/[id]` | Admin | Accepter / refuser un organisateur |
+| `PATCH` | `/api/admin/cagnottes/[id]` | Admin | Suspendre / réactiver une cagnotte |
+| `PATCH` | `/api/admin/withdrawals/[id]` | Admin | Valider / refuser / marquer versé |
+| `PUT` | `/api/admin/settings` | Admin | Régler les commissions |
+
 ### Validation
 | Méthode | Route | Accès | Description |
 |---------|-------|-------|-------------|
@@ -297,9 +311,12 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 ## 👤 Comptes et rôles
 
 - **Client** : créé par l'inscription publique (`/auth/register`). Aucun autre rôle ne peut être choisi à l'inscription.
-- **Organisateur** : créé par l'administrateur avec
-  `npm run organizer:create -- "+23672000001" "Nom" "motdepasse"`
-  (avec `DATABASE_URL` pointant vers la base voulue).
+- **Admin** (l'équipe BilletRCA) : créé avec
+  `npm run user:create -- ADMIN "+23672000000" "Nom" "motdepasse"`
+  (avec `DATABASE_URL` pointant vers la base voulue). Accès à `/admin`.
+- **Organisateur** : un client envoie une demande sur `/devenir-organisateur`, l'équipe l'accepte dans `/admin/organisateurs`
+  (il doit ensuite se reconnecter). On peut aussi le créer directement :
+  `npm run organizer:create -- "+23672000001" "Nom" "motdepasse"`.
 - **Contrôleur** : créé par un organisateur depuis `/dashboard/controllers`. Il ne peut scanner que les billets de cet organisateur ; le retirer coupe l'accès immédiatement.
 
 ## 💳 Parcours d'achat
@@ -310,6 +327,14 @@ Ou simplement pousser sur `main` – Vercel déploie automatiquement.
 4. Le billet et son QR code apparaissent sur `/tickets/confirmation` et `/tickets`.
 
 Les réservations non payées sont libérées automatiquement au bout de 15 minutes.
+
+## 🤝 Cagnottes
+
+1. Un organisateur validé crée une cagnotte (objectif, date de fin, événement lié facultatif) puis la publie.
+2. N'importe qui donne sur `/cagnottes/CAG-XXXXXX` **sans compte** : nom, téléphone, montant (min. 500 F CFA), anonymat possible.
+3. L'argent arrive sur le compte marchand BilletRCA. La commission (réglable dans `/admin/reglages`) est retenue.
+4. L'organisateur demande un retrait avec une justification (affichée publiquement).
+5. L'équipe valide dans `/admin/retraits`, envoie l'argent, puis marque le retrait « versé ».
 
 ---
 

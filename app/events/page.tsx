@@ -1,148 +1,59 @@
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
+import SiteFooter from '@/components/SiteFooter'
+import EventTicket from '@/components/EventTicket'
 import { prisma } from '@/lib/prisma'
 import { EventStatus } from '@prisma/client'
 
 export const dynamic = 'force-dynamic'
-
-async function getEvents() {
-  return prisma.event.findMany({
-    where: {
-      status: EventStatus.PUBLISHED,
-      date: { gte: new Date() },
-    },
-    include: {
-      organizer: { select: { name: true } },
-      categories: { orderBy: { price: 'asc' } },
-    },
-    orderBy: { date: 'asc' },
-  })
-}
+export const metadata = { title: 'Événements' }
 
 export default async function EventsPage() {
-  const events = await getEvents()
+  const events = await prisma.event.findMany({
+    where: { status: EventStatus.PUBLISHED, date: { gte: new Date() } },
+    include: { organizer: { select: { name: true } }, categories: { orderBy: { price: 'asc' } } },
+    orderBy: { date: 'asc' },
+  })
+
+  // Regroupement par mois, comme un programme imprimé
+  const byMonth = new Map<string, typeof events>()
+  for (const e of events) {
+    const key = new Date(e.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'Africa/Bangui' })
+    byMonth.set(key, [...(byMonth.get(key) ?? []), e])
+  }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--background)' }}>
-      {/* ── Navigation ── */}
+    <div style={{ minHeight: '100vh' }}>
       <SiteNav />
-
-      <main style={{ maxWidth: 1280, margin: '0 auto', padding: '3rem 1rem' }}>
-        <div style={{ marginBottom: '2rem' }}>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem' }}>
-            Tous les événements 🎭
-          </h1>
-          <p style={{ color: 'var(--muted-foreground)' }}>
-            {events.length} événement{events.length !== 1 ? 's' : ''} disponible{events.length !== 1 ? 's' : ''}
-          </p>
-        </div>
+      <main className="container-app" style={{ padding: '2.5rem 1rem 0' }}>
+        <p className="poster-kicker" style={{ color: 'var(--rca-red)' }}>Le programme</p>
+        <h1 style={{ fontSize: 'clamp(2.8rem, 7vw, 4.5rem)', borderBottom: '3px solid var(--ink)', paddingBottom: '0.5rem', marginBottom: '2rem' }}>
+          Tous les événements
+        </h1>
 
         {events.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '6rem 2rem',
-            border: '2px dashed var(--border)',
-            borderRadius: 'var(--radius)',
-            color: 'var(--muted-foreground)',
-          }}>
-            <p style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎭</p>
-            <p style={{ fontSize: '1.125rem', fontWeight: 500, marginBottom: '0.5rem' }}>
-              Aucun événement disponible pour le moment
-            </p>
-            <p style={{ fontSize: '0.875rem' }}>
-              Revenez bientôt ou{' '}
-              <Link href="/auth/register" style={{ color: 'var(--primary)' }}>
-                créez un compte organisateur
-              </Link>{' '}
-              pour publier le vôtre.
+          <div style={{ padding: '4rem 1.5rem', textAlign: 'center', border: '2px dashed var(--ink)' }}>
+            <span className="stamp" style={{ color: 'var(--rca-blue)', fontSize: '1rem' }}>Affichage libre</span>
+            <p style={{ marginTop: '1rem', fontSize: '1.1rem' }}>Aucun événement pour le moment.</p>
+            <p style={{ marginTop: '0.4rem' }}>
+              Vous organisez quelque chose ? <Link href="/devenir-organisateur" style={{ color: 'var(--rca-red)', fontWeight: 700 }}>Devenez organisateur</Link>.
             </p>
           </div>
         ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: '1.5rem',
-          }}>
-            {events.map((event) => {
-              const minPrice = event.categories.reduce(
-                (min, cat) => (cat.price < min ? cat.price : min),
-                Infinity
-              )
-              return (
-                <Link
-                  key={event.id}
-                  href={`/events/${event.id}`}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <article style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 'calc(var(--radius) * 2)',
-                    overflow: 'hidden',
-                    background: 'var(--card)',
-                    transition: 'transform 0.2s, box-shadow 0.2s',
-                  }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'
-                      ;(e.currentTarget as HTMLElement).style.boxShadow = '0 12px 30px rgba(0,0,0,0.12)'
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLElement).style.transform = ''
-                      ;(e.currentTarget as HTMLElement).style.boxShadow = ''
-                    }}
-                  >
-                    {event.imageUrl ? (
-                      <img src={event.imageUrl} alt={event.title} style={{ width: '100%', height: 200, objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ width: '100%', height: 200, background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem' }}>
-                        🎵
-                      </div>
-                    )}
-
-                    <div style={{ padding: '1.25rem' }}>
-                      <h2 style={{ fontWeight: 700, fontSize: '1.125rem', marginBottom: '0.5rem' }}>
-                        {event.title}
-                      </h2>
-                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
-                        📅 {new Date(event.date).toLocaleDateString('fr-FR', {
-                          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-                        })}
-                      </p>
-                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', marginBottom: '1rem' }}>
-                        📍 {event.location}
-                      </p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                          Par {event.organizer.name}
-                        </span>
-                        <span style={{
-                          background: 'var(--primary)',
-                          color: '#fff',
-                          padding: '0.25rem 0.75rem',
-                          borderRadius: 9999,
-                          fontSize: '0.875rem',
-                          fontWeight: 600,
-                        }}>
-                          {minPrice === Infinity ? 'Gratuit' : `À partir de ${minPrice.toLocaleString('fr-FR')} XAF`}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                </Link>
-              )
-            })}
-          </div>
+          [...byMonth.entries()].map(([month, list]) => (
+            <section key={month} style={{ marginBottom: '2.5rem' }}>
+              <h2 style={{ fontSize: '1.6rem', marginBottom: '1rem', display: 'inline-block', background: 'var(--ink)', color: 'var(--paper)', padding: '0.2rem 0.7rem' }}>{month}</h2>
+              <div style={{ display: 'grid', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 460px), 1fr))' }}>
+                {list.map((e) => (
+                  <EventTicket key={e.id} id={e.id} title={e.title} date={e.date} location={e.location} organizer={e.organizer.name}
+                    imageUrl={e.imageUrl} minPrice={e.categories.length ? e.categories[0].price : null} />
+                ))}
+              </div>
+            </section>
+          ))
         )}
       </main>
-
-      <footer style={{
-        borderTop: '1px solid var(--border)',
-        padding: '2rem 1rem',
-        textAlign: 'center',
-        color: 'var(--muted-foreground)',
-        fontSize: '0.875rem',
-      }}>
-        <p>© {new Date().getFullYear()} BilletRCA — Plateforme de billetterie digitale pour la République Centrafricaine</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

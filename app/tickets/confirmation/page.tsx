@@ -42,7 +42,7 @@ export default function ConfirmationPage() {
 
   const box: React.CSSProperties = {
     maxWidth: 480, margin: '3rem auto', padding: '2rem', textAlign: 'center',
-    background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)',
+    background: 'var(--card)', border: '2px solid var(--ink)',
   }
 
   if (error) {
@@ -62,7 +62,7 @@ export default function ConfirmationPage() {
       )}
       {(ticket.status === 'PAID' || ticket.status === 'USED') && (
         <>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.75rem', color: '#16a34a' }}>✅ Paiement confirmé</h1>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--rca-green)' }}>Paiement confirmé</h1>
           <p style={{ marginBottom: '1rem' }}>Voici votre billet. Vous le retrouverez à tout moment dans « Mes billets ».</p>
           {ticket.qrDataUrl && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -72,7 +72,7 @@ export default function ConfirmationPage() {
       )}
       {ticket.status === 'CANCELLED' && (
         <>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.75rem', color: '#dc2626' }}>❌ Paiement non abouti</h1>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--rca-red)' }}>Paiement non abouti</h1>
           <p style={{ color: 'var(--muted-foreground)' }}>Aucun montant n&apos;a été validé pour ce billet. Vous pouvez réessayer.</p>
         </>
       )}

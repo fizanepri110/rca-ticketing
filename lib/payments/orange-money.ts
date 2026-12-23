@@ -8,7 +8,8 @@
  */
 
 import {
-  appUrl, isOrangeConfigured, isSimulatorEnabled, webhookUrl, PaymentUnavailableError,
+  isOrangeConfigured, isSimulatorEnabled, orderUrls, webhookUrl, PaymentUnavailableError,
+  type OrderKind,
 } from './config'
 
 export interface OrangeMoneyInitResponse {
@@ -38,7 +39,9 @@ export async function initOrangeMoneyPayment(params: {
   amount: number
   customerPhone: string
   reference: string
+  kind?: OrderKind
 }): Promise<OrangeMoneyInitResponse> {
+  const urls = orderUrls(params.kind ?? 'ticket', params.orderId)
   if (isOrangeConfigured()) {
     const res = await fetch(`${baseUrl()}/webpayment`, {
       method: 'POST',
@@ -48,8 +51,8 @@ export async function initOrangeMoneyPayment(params: {
         currency: 'XAF',
         order_id: params.orderId,
         amount: params.amount,
-        return_url: `${appUrl()}/tickets/confirmation?ticketId=${params.orderId}`,
-        cancel_url: `${appUrl()}/checkout/cancel?ticketId=${params.orderId}`,
+        return_url: urls.returnUrl,
+        cancel_url: urls.cancelUrl,
         notif_url: webhookUrl('orange'),
         lang: 'fr',
         reference: params.reference,
@@ -73,7 +76,7 @@ export async function initOrangeMoneyPayment(params: {
     status: 'SUCCESS',
     message: 'Paiement simulé',
     payToken: `SIM_OM_${params.orderId}`,
-    payUrl: `${appUrl()}/dev/payment-simulator?method=orange&ticketId=${params.orderId}`,
+    payUrl: `${urls.simulatorUrl}&method=orange`,
     notifToken: `SIM_NOTIF_${params.orderId}`,
   }
 }

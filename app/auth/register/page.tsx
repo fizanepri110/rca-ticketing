@@ -39,15 +39,20 @@ export default function RegisterPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '2.5rem', width: '100%', maxWidth: 460 }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="flag-stripe" />
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2.5rem 1rem' }}>
+      <div className="sheet tape" style={{ padding: '2.5rem 2rem', width: '100%', maxWidth: 460, boxShadow: '8px 8px 0 var(--ink)', transform: 'rotate(-0.5deg)' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <Link href="/" style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--primary)', textDecoration: 'none' }}>🎟️ BilletRCA</Link>
+          <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, background: 'var(--rca-red)', color: 'var(--rca-yellow)', fontSize: '1.3rem', border: '2px solid var(--ink)', transform: 'rotate(-6deg)' }}>★</span>
+            <span className="poster-title" style={{ fontSize: '2rem', color: 'var(--ink)' }}>Billet<span style={{ color: 'var(--rca-red)' }}>RCA</span></span>
+          </Link>
           <p style={{ color: 'var(--muted-foreground)', marginTop: '0.5rem', fontSize: '0.875rem' }}>Créer votre compte</p>
         </div>
 
         {error && (
-          <div style={{ background: '#fee2e2', color: '#991b1b', padding: '0.75rem', borderRadius: 'var(--radius)', marginBottom: '1rem', fontSize: '0.875rem' }}>
+          <div style={{ background: 'var(--paper-light)', color: 'var(--rca-red)', border: '2px solid var(--rca-red)', fontWeight: 700, padding: '0.75rem', marginBottom: '1rem', fontSize: '0.875rem' }}>
             ❌ {error}
           </div>
         )}
@@ -69,7 +74,7 @@ export default function RegisterPage() {
             <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.375rem', fontSize: '0.875rem' }}>Mot de passe *</label>
             <input style={inputStyle} type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
           </div>
-          <button type="submit" disabled={loading} style={{ padding: '0.875rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius)', fontSize: '1rem', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1, marginTop: '0.5rem' }}>
+          <button type="submit" disabled={loading} className="btn btn-red" style={{ fontSize: '1.2rem', marginTop: '0.5rem' }}>
             {loading ? '⏳ Création du compte…' : 'Créer mon compte'}
           </button>
         </form>
@@ -77,6 +82,7 @@ export default function RegisterPage() {
           Déjà un compte ?{' '}
           <Link href="/auth/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>Se connecter</Link>
         </p>
+      </div>
       </div>
     </div>
   )

@@ -82,8 +82,8 @@ export default function NewEventPage() {
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         {/* Infos générales */}
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
-          <h2 style={{ fontWeight: 600, marginBottom: '1rem' }}>📋 Informations générales</h2>
+        <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
+          <h2 style={{ fontWeight: 600, marginBottom: '1rem' }}>Informations générales</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div><label style={labelStyle}>Titre de l&apos;événement *</label><input style={inputStyle} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex: Gala de Bangui 2025" /></div>
             <div><label style={labelStyle}>Description *</label><textarea style={{ ...inputStyle, minHeight: 100, resize: 'vertical' }} required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Décrivez votre événement…" /></div>
@@ -97,9 +97,9 @@ export default function NewEventPage() {
         </div>
 
         {/* Catégories de billets */}
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem' }}>
+        <div style={{ background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h2 style={{ fontWeight: 600 }}>🎟️ Catégories de billets</h2>
+            <h2 style={{ fontWeight: 600 }}>Catégories de billets</h2>
             <button type="button" onClick={addCategory} style={{ background: 'var(--secondary)', border: 'none', padding: '0.375rem 0.875rem', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '0.875rem' }}>
               + Ajouter
             </button>

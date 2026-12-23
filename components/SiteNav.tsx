@@ -4,36 +4,41 @@ import { getSession } from '@/lib/auth'
 /** Barre de navigation publique : s'adapte à l'utilisateur connecté. */
 export default async function SiteNav() {
   const session = await getSession()
-  const link = { color: 'var(--foreground)', textDecoration: 'none', fontSize: '0.9rem' }
-  const button = {
-    background: 'var(--primary)', color: '#fff', padding: '0.5rem 1rem',
-    borderRadius: 'var(--radius)', textDecoration: 'none', fontSize: '0.875rem',
+  const link: React.CSSProperties = {
+    color: 'var(--ink)', textDecoration: 'none', fontFamily: 'var(--font-display)',
+    textTransform: 'uppercase', fontSize: '1rem', letterSpacing: '0.04em',
   }
 
   return (
-    <nav style={{
-      borderBottom: '1px solid var(--border)', padding: '1rem', display: 'flex',
-      justifyContent: 'space-between', alignItems: 'center', maxWidth: 1280, margin: '0 auto',
-      flexWrap: 'wrap', gap: '0.75rem',
-    }}>
-      <Link href="/" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--primary)', textDecoration: 'none' }}>
-        🎟️ BilletRCA
-      </Link>
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <Link href="/events" style={link}>Événements</Link>
-        {session ? (
-          <>
-            <Link href="/tickets" style={link}>Mes billets</Link>
-            {session.role === 'ORGANIZER' && <Link href="/dashboard" style={link}>Tableau de bord</Link>}
-            {(session.role === 'CONTROLLER' || session.role === 'ORGANIZER') && (
-              <Link href="/scanner" style={link}>Scanner</Link>
+    <header>
+      <div className="flag-stripe" />
+      <nav style={{ borderBottom: '3px solid var(--ink)', background: 'var(--paper-light)' }}>
+        <div className="container-app" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', padding: '0.85rem 1rem' }}>
+          <Link href="/" aria-label="BilletRCA, accueil" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 42, height: 42, background: 'var(--rca-red)', color: 'var(--rca-yellow)', fontSize: '1.4rem', border: '2px solid var(--ink)', transform: 'rotate(-6deg)' }}>★</span>
+            <span style={{ lineHeight: 1 }}>
+              <span className="poster-title" style={{ fontSize: '1.7rem', color: 'var(--ink)', display: 'block' }}>Billet<span style={{ color: 'var(--rca-red)' }}>RCA</span></span>
+              <span className="poster-kicker" style={{ fontSize: '0.6rem', color: 'var(--muted-foreground)' }}>Billets · Cagnottes · Bangui</span>
+            </span>
+          </Link>
+          <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <Link href="/events" style={link}>Événements</Link>
+            <Link href="/cagnottes" style={link}>Cagnottes</Link>
+            {session ? (
+              <>
+                <Link href="/tickets" style={link}>Mes billets</Link>
+                {session.role === 'ORGANIZER' && <Link href="/dashboard" style={link}>Mon espace</Link>}
+                {session.role === 'CLIENT' && <Link href="/devenir-organisateur" style={link}>Devenir organisateur</Link>}
+                {session.role === 'ADMIN' && <Link href="/admin" style={link}>Administration</Link>}
+                {(session.role === 'CONTROLLER' || session.role === 'ORGANIZER') && <Link href="/scanner" style={link}>Scanner</Link>}
+                <a href="/api/auth/logout" style={{ ...link, color: 'var(--rca-red)' }}>Sortir</a>
+              </>
+            ) : (
+              <Link href="/auth/login" className="btn" style={{ padding: '0.45rem 1rem', fontSize: '0.95rem' }}>Connexion</Link>
             )}
-            <a href="/api/auth/logout" style={{ ...link, color: '#ef4444' }}>Déconnexion</a>
-          </>
-        ) : (
-          <Link href="/auth/login" style={button}>Connexion</Link>
-        )}
-      </div>
-    </nav>
+          </div>
+        </div>
+      </nav>
+    </header>
   )
 }

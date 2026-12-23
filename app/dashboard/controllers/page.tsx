@@ -43,7 +43,7 @@ export default function ControllersPage() {
     if (res.ok) load()
   }
 
-  const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'calc(var(--radius) * 2)', padding: '1.5rem', marginBottom: '1.5rem' }
+  const card: React.CSSProperties = { background: 'var(--card)', border: '2px solid var(--ink)', padding: '1.5rem', marginBottom: '1.5rem' }
   const input: React.CSSProperties = { width: '100%', padding: '0.625rem', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontSize: '0.95rem', background: 'var(--background)', color: 'var(--foreground)' }
   const label: React.CSSProperties = { display: 'block', fontWeight: 500, fontSize: '0.85rem', marginBottom: '0.3rem' }
 
@@ -87,7 +87,7 @@ export default function ControllersPage() {
               <p style={{ fontWeight: 600 }}>{r.user.name}</p>
               <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>{r.user.phone}</p>
             </div>
-            <button onClick={() => remove(r)} style={{ background: 'none', border: '1px solid #fecaca', color: '#dc2626', padding: '0.4rem 0.8rem', borderRadius: 'var(--radius)', cursor: 'pointer' }}>
+            <button onClick={() => remove(r)} style={{ background: 'none', border: '1px solid #fecaca', color: 'var(--rca-red)', padding: '0.4rem 0.8rem', borderRadius: 'var(--radius)', cursor: 'pointer' }}>
               Retirer
             </button>
           </div>

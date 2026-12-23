@@ -1,63 +1,177 @@
 @import "tailwindcss";
 
+/*
+ * BilletRCA — « Affiche de Bangui »
+ * Papier journal, encre, affiches de concert collées au mur, billets à talon
+ * détachable et tampons. Couleurs du drapeau centrafricain.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --primary: #1d4ed8;
+  --rca-blue: #003082;
+  --rca-white: #ffffff;
+  --rca-green: #1f7a35;
+  --rca-yellow: #ffce00;
+  --rca-red: #c8102e;
+  --ink: #1d1a16;
+  --paper: #f2e8d5;
+  --paper-light: #fbf6ea;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --primary: var(--rca-red);
   --primary-foreground: #ffffff;
-  --secondary: #f3f4f6;
-  --secondary-foreground: #374151;
-  --accent: #f59e0b;
-  --accent-foreground: #ffffff;
-  --destructive: #ef4444;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #1d4ed8;
-  --radius: 0.5rem;
-  --muted: #f9fafb;
-  --muted-foreground: #6b7280;
-  --card: #ffffff;
-  --card-foreground: #171717;
+  --secondary: #e6dac0;
+  --secondary-foreground: var(--ink);
+  --accent: var(--rca-yellow);
+  --accent-foreground: var(--ink);
+  --destructive: var(--rca-red);
+  --border: #a8997c;
+  --input: #a8997c;
+  --ring: var(--rca-blue);
+  --radius: 2px;
+  --muted: #eadfc8;
+  --muted-foreground: #5f5646;
+  --card: var(--paper-light);
+  --card-foreground: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --secondary: #1f2937;
-    --secondary-foreground: #d1d5db;
-    --border: #374151;
-    --muted: #111827;
-    --muted-foreground: #9ca3af;
-    --card: #111827;
-    --card-foreground: #ededed;
-  }
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
+* { box-sizing: border-box; padding: 0; margin: 0; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans, system-ui, sans-serif);
+  color: var(--ink);
+  font-family: var(--font-body), Georgia, serif;
   -webkit-font-smoothing: antialiased;
+  /* Grain du papier (bruit SVG très léger) */
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.28 0 0 0 0 0.18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ── Utilitaires custom ── */
-.container-app {
-  max-width: 1280px;
-  margin-inline: auto;
-  padding-inline: 1rem;
+h1, h2 {
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 400 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+h3 { font-family: var(--font-body), Georgia, serif; }
+
+a { color: inherit; }
+::selection { background: var(--rca-yellow); color: var(--ink); }
+
+input, textarea, select {
+  font-family: inherit;
+  background: #fffdf6 !important;
+  border-color: var(--ink) !important;
+  border-radius: 0 !important;
+}
+input:focus, textarea:focus, select:focus {
+  outline: 3px solid var(--rca-yellow);
+  outline-offset: 0;
+}
+button { font-family: var(--font-body), Georgia, serif; }
+code, .mono { font-family: var(--font-mono), 'Courier New', monospace; }
+
+table th {
+  font-family: var(--font-mono), monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  padding-bottom: 0.4rem;
 }
 
-@media (min-width: 640px) {
-  .container-app { padding-inline: 1.5rem; }
+/* ── Utilitaires ── */
+.container-app { max-width: 1200px; margin-inline: auto; padding-inline: 1rem; }
+
+/* Bande aux couleurs du drapeau */
+.flag-stripe {
+  height: 10px;
+  background: linear-gradient(to bottom,
+    var(--rca-blue) 0 25%, var(--rca-white) 25% 50%, var(--rca-green) 50% 75%, var(--rca-yellow) 75% 100%);
+  position: relative;
+}
+.flag-stripe::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 28px;
+  transform: translateX(-50%); background: var(--rca-red);
 }
 
-@media (min-width: 1024px) {
-  .container-app { padding-inline: 2rem; }
+/* Titres « affiche » */
+.poster-kicker {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase;
+}
+.poster-title {
+  font-family: var(--font-display), Impact, sans-serif;
+  text-transform: uppercase; line-height: 0.92; letter-spacing: 0;
+}
+
+/* Boutons imprimés */
+.btn {
+  display: inline-block; padding: 0.8rem 1.4rem; border: 2px solid var(--ink);
+  background: var(--rca-yellow); color: var(--ink); text-decoration: none;
+  font-family: var(--font-display), Impact, sans-serif; text-transform: uppercase;
+  font-size: 1.05rem; letter-spacing: 0.04em; cursor: pointer;
+  box-shadow: 4px 4px 0 var(--ink); transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.btn:active { transform: translate(4px, 4px); box-shadow: none; }
+.btn-red { background: var(--rca-red); color: #fff; }
+.btn-green { background: var(--rca-green); color: #fff; }
+.btn-ink { background: var(--ink); color: var(--paper-light); }
+.btn:disabled { opacity: .6; cursor: wait; }
+
+/* Tampon encreur */
+.stamp {
+  display: inline-block; padding: 0.25rem 0.6rem; border: 3px double currentColor;
+  font-family: var(--font-mono), monospace; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.12em; font-size: 0.75rem; transform: rotate(-4deg); opacity: .88;
+  mix-blend-mode: multiply;
+}
+
+/* Billet à talon détachable */
+.ticket {
+  position: relative; display: flex; background: var(--paper-light);
+  border: 2px solid var(--ink); color: var(--ink); text-decoration: none;
+  transition: transform .15s;
+}
+a.ticket:hover { transform: rotate(-0.6deg) translateY(-3px); }
+.ticket-stub {
+  position: relative; flex: 0 0 120px; border-left: 2px dashed var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .35rem; padding: 1rem .5rem; text-align: center; background: var(--rca-yellow);
+}
+/* Encoches demi-cercle de part et d'autre de la perforation */
+.ticket-stub::before, .ticket-stub::after {
+  content: ''; position: absolute; left: -12px; width: 22px; height: 22px;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 50%;
+}
+.ticket-stub::before { top: -12px; clip-path: inset(50% 0 0 0); }
+.ticket-stub::after { bottom: -12px; clip-path: inset(0 0 50% 0); }
+
+/* Papier déchiré (bas d'affiche) */
+.torn-bottom {
+  --t: 10px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--t)),
+    95% 100%, 90% calc(100% - var(--t)), 85% 100%, 80% calc(100% - var(--t)), 75% 100%,
+    70% calc(100% - var(--t)), 65% 100%, 60% calc(100% - var(--t)), 55% 100%, 50% calc(100% - var(--t)),
+    45% 100%, 40% calc(100% - var(--t)), 35% 100%, 30% calc(100% - var(--t)), 25% 100%,
+    20% calc(100% - var(--t)), 15% 100%, 10% calc(100% - var(--t)), 5% 100%, 0 calc(100% - var(--t)));
+}
+
+/* Ruban adhésif sur une affiche */
+.tape { position: relative; }
+.tape::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 110px; height: 26px;
+  transform: translateX(-50%) rotate(-3deg); background: rgba(255, 248, 220, .75);
+  border: 1px solid rgba(0,0,0,.08); box-shadow: 0 1px 2px rgba(0,0,0,.1); z-index: 2;
+}
+
+/* Carte « fiche » imprimée */
+.sheet { background: var(--paper-light); border: 2px solid var(--ink); padding: 1.5rem; }
+
+/* Lignes de cahier */
+.ruled { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(0,48,130,.14) 31px 32px); }
+
+@media (max-width: 640px) {
+  .ticket-stub { flex-basis: 92px; }
 }

@@ -87,20 +87,21 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   ]
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--muted)' }}>
-      <nav style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)', padding: '1rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Link href="/" style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--primary)', textDecoration: 'none' }}>🎟️ BilletRCA</Link>
-        <span style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>Paiement sécurisé 🔒</span>
+    <div style={{ minHeight: '100vh' }}>
+      <div className="flag-stripe" />
+      <nav style={{ background: 'var(--paper-light)', borderBottom: '3px solid var(--ink)', padding: '0.9rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Link href="/" className="poster-title" style={{ fontSize: '1.7rem', color: 'var(--ink)', textDecoration: 'none' }}>Billet<span style={{ color: 'var(--rca-red)' }}>RCA</span></Link>
+        <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700 }}>Guichet · paiement sécurisé</span>
       </nav>
 
       <main style={{ maxWidth: 560, margin: '2rem auto', padding: '0 1rem' }}>
-        <div style={{ background: 'var(--card)', borderRadius: 'calc(var(--radius) * 2)', border: '1px solid var(--border)', padding: '2rem' }}>
+        <div className="sheet tape" style={{ padding: '2rem', boxShadow: '6px 6px 0 var(--ink)' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem' }}>Finaliser votre commande</h1>
 
           {/* Récapitulatif */}
           {event && category && (
             <div style={{ background: 'var(--muted)', borderRadius: 'var(--radius)', padding: '1rem', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>📋 Récapitulatif</h2>
+              <h2 style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Récapitulatif</h2>
               <p style={{ fontWeight: 500 }}>{event.title}</p>
               <p style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
                 {new Date(event.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {event.location}
@@ -139,13 +140,13 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
                   <button
                     key={pm.id} type="button" onClick={() => setMethod(pm.id)}
                     style={{
-                      flex: 1, padding: '0.875rem', border: `2px solid ${method === pm.id ? pm.color : 'var(--border)'}`,
-                      borderRadius: 'var(--radius)', background: method === pm.id ? `${pm.color}15` : 'var(--background)',
+                      flex: 1, padding: '0.875rem', border: '2px solid var(--ink)',
+                      background: method === pm.id ? pm.color : 'var(--paper-light)', boxShadow: method === pm.id ? '3px 3px 0 var(--ink)' : 'none',
                       cursor: 'pointer', transition: 'all 0.15s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.375rem',
                     }}
                   >
                     <span style={{ fontSize: '1.75rem' }}>{pm.logo}</span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: method === pm.id ? pm.color : 'var(--foreground)' }}>{pm.label}</span>
+                    <span style={{ color: method === pm.id ? '#fff' : 'var(--ink)', fontFamily: 'var(--font-display)', fontSize: '1.05rem', textTransform: 'uppercase' }}>{pm.label}</span>
                   </button>
                 ))}
               </div>
@@ -153,11 +154,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
 
             <button
               type="submit" disabled={loading || !category}
-              style={{
-                width: '100%', padding: '0.875rem', background: 'var(--primary)', color: '#fff',
-                border: 'none', borderRadius: 'var(--radius)', fontSize: '1rem', fontWeight: 600,
-                cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1, transition: 'opacity 0.15s',
-              }}
+              className="btn btn-red" style={{ width: '100%', fontSize: '1.3rem' }}
             >
               {loading ? '⏳ Traitement en cours…' : `Payer ${category ? category.price.toLocaleString('fr-FR') + ' XAF' : ''}`}
             </button>
